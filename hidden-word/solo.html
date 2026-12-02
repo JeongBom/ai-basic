@@ -50,6 +50,40 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
 .xl-sheets span.on { background: #fff; color: #217346; font-weight: 700; border-bottom: 2px solid #217346; }
 .xl-stat { background: #217346; color: #fff; height: 22px; display: flex; align-items: center; padding: 0 10px; font-size: 12px; gap: 18px; flex: none; }
 .xl-stat .sp { flex: 1; }
+
+/* ---- 한글 모양 화면 ---- */
+#hwp, #hwp * { box-sizing: border-box; }
+#hwp { height: 100%; display: flex; flex-direction: column; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; font-size: 12px; color: #222; background: #e8eaed; }
+.hw-title { background: #fff; height: 30px; display: flex; align-items: center; padding: 0 10px; gap: 10px; flex: none; border-bottom: 1px solid #dfe3e8; }
+.hw-title .lg { width: 18px; height: 18px; background: #2a6fdb; color: #fff; font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center; border-radius: 3px; }
+.hw-title .nm { flex: 1; font-size: 12px; color: #333; }
+.hw-title .win { letter-spacing: 14px; color: #555; }
+.hw-menu { background: #fff; display: flex; padding: 0 6px; flex: none; white-space: nowrap; overflow: hidden; }
+.hw-menu span { padding: 5px 10px; font-size: 12px; color: #333; }
+.hw-menu span.on { color: #2a6fdb; font-weight: 700; border-bottom: 2px solid #2a6fdb; }
+.hw-tool, .hw-fmt { background: #f7f8fa; border-top: 1px solid #e3e6ea; display: flex; align-items: center; padding: 3px 8px; gap: 2px; flex: none; white-space: nowrap; overflow: hidden; }
+.hw-fmt { border-bottom: 1px solid #cfd4da; }
+.hw-tool .fk, .hw-fmt .fk, .hw-tool button { font: inherit; font-size: 12px; padding: 4px 8px; color: #333; background: none; border: 1px solid transparent; border-radius: 2px; margin: 0; }
+.hw-tool button { cursor: pointer; }
+.hw-tool button:hover { background: #e3ecfb; border-color: #a9c4ef; }
+.hw-tool button:disabled { color: #aaa; cursor: default; background: none; border-color: transparent; }
+.hw-fmt .bx { border: 1px solid #c9ced6; background: #fff; padding: 2px 18px 2px 6px; font-size: 12px; margin-right: 4px; }
+.hw-sep { width: 1px; height: 18px; background: #d5d9df; margin: 0 5px; }
+.hw-ruler { height: 16px; flex: none; background: #f7f8fa repeating-linear-gradient(90deg, transparent 0 9px, #c5cad1 9px 10px); border-bottom: 1px solid #cfd4da; }
+.hw-body { flex: 1; overflow: auto; padding: 18px 0 30px; }
+.hw-page { width: 720px; max-width: calc(100% - 24px); min-height: 980px; margin: 0 auto; background: #fff; border: 1px solid #c9ced6; box-shadow: 0 1px 4px rgba(0,0,0,.12); padding: 64px 70px; font-family: "함초롬바탕", "HCR Batang", "Batang", "바탕", serif; font-size: 14px; line-height: 1.8; color: #111; }
+.hw-page h3 { text-align: center; font-size: 19px; margin: 0 0 6px; letter-spacing: -0.5px; }
+.hw-page .dt { text-align: right; font-size: 13px; margin: 0 0 18px; }
+.hw-page p { margin: 0 0 6px; }
+.hw-in { display: flex; align-items: baseline; }
+#guessH { flex: 1; border: 0; outline: 0; padding: 0; margin: 0 0 0 4px; font: inherit; color: #111; background: transparent; }
+#gridH { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+#gridH th, #gridH td { border: 1px solid #333; padding: 1px 8px; height: 26px; }
+#gridH th { background: #e9ecef; font-weight: 700; text-align: center; cursor: pointer; }
+#gridH td.r { text-align: right; } #gridH td.c { text-align: center; }
+#gridH tr.cur td, #gridH tr.top td { font-weight: 700; }
+.hw-stat { background: #f7f8fa; border-top: 1px solid #cfd4da; height: 22px; display: flex; align-items: center; padding: 0 10px; gap: 16px; flex: none; font-size: 11px; color: #444; white-space: nowrap; overflow: hidden; }
+.hw-stat .sp { flex: 1; }
 </style>
 </head>
 <body>
@@ -93,7 +127,7 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
 
 <!-- 엑셀 모양 화면 -->
 <div id="app" class="hide">
-  <div class="xl-title"><span class="sv">자동 저장 ●</span><span class="nm">실적집계_4분기.xlsx - Excel</span><span class="win">– □ ×</span></div>
+  <div class="xl-title"><span class="sv">자동 저장 ●</span><span class="nm" id="nmX">세특 작성_2학기.xlsx - Excel</span><span class="win">– □ ×</span></div>
   <div class="xl-tabs"><span>파일</span><span class="on">홈</span><span>삽입</span><span>페이지 레이아웃</span><span>수식</span><span>데이터</span><span>검토</span><span>보기</span></div>
   <div class="xl-rib">
     <div class="xl-grp"><div class="bt"><span class="fk">붙여넣기</span><span class="fk">잘라내기</span><span class="fk">복사</span></div><div class="cap">클립보드</div></div>
@@ -109,18 +143,36 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
   <div class="xl-stat"><span id="msgX">준비</span><span class="sp"></span><span id="st1"></span><span id="st2"></span><span>100%</span></div>
 </div>
 
+<!-- 한글 모양 화면 -->
+<div id="hwp" class="hide">
+  <div class="hw-title"><span class="lg">한</span><span class="nm" id="nmH">세특 작성_2학기.hwp - 한글</span><span class="win">– □ ×</span></div>
+  <div class="hw-menu"><span>파일</span><span class="on">편집</span><span>보기</span><span>입력</span><span>서식</span><span>쪽</span><span>보안</span><span>검토</span><span>도구</span></div>
+  <div class="hw-tool"><span class="fk">오려 두기</span><span class="fk">복사하기</span><span class="fk">붙이기</span><span class="fk">모양 복사</span><i class="hw-sep"></i><span class="fk">글자 모양</span><span class="fk">문단 모양</span><i class="hw-sep"></i><button id="btnSortH" title="비율순 / 입력순">정렬</button><button id="btnGiveUpH" title="이 문서 마감">문서 마감</button><button id="btnNextH" title="새 문서">새 문서</button><i class="hw-sep"></i><span class="fk">찾기</span><span class="fk">표</span><span class="fk">차트</span></div>
+  <div class="hw-fmt"><span class="bx">바탕글</span><span class="bx">대표</span><span class="bx">함초롬바탕</span><span class="bx">10.0 pt</span><span class="fk"><b>가</b></span><span class="fk"><i>가</i></span><span class="fk"><u>가</u></span><i class="hw-sep"></i><span class="fk">양쪽 정렬</span><span class="fk">가운데</span><span class="bx">160 %</span></div>
+  <div class="hw-ruler"></div>
+  <div class="hw-body"><div class="hw-page">
+    <h3>2학기 교과 세부능력 및 특기사항 작성 자료</h3>
+    <p class="dt" id="docNo">정리 1</p>
+    <p>1. 작성 항목 검토</p>
+    <div class="hw-in"><span>&nbsp;&nbsp;가. 검토 항목:</span><input type="text" id="guessH" lang="ko" autocomplete="off" spellcheck="false"></div>
+    <table id="gridH"></table>
+  </div></div>
+  <div class="hw-stat"><span>1/1쪽</span><span>1단</span><span id="posH">5줄 1칸</span><span id="msgH">삽입</span><span class="sp"></span><span id="stH"></span><span>변경 내용 [기록 중지]</span><span>100%</span></div>
+</div>
+
 <script src="solo_words.js?v=13"></script>
 <script src="common.js?v=13"></script>
 <script>
-const $ = HW.$, esc = HW.esc, KEY = "hw_solo", OPEN = "hw_solo_open";
+const $ = HW.$, esc = HW.esc, KEY = "hw_solo", OPEN = "hw_solo_open", SKIN = "hw_solo_skin";
 const PW = "7dc39b5f3c197e8e08e781146b83799bf8810e76e33c86d66f9479fe1ab941ae";   // 들어가는 말의 SHA-256
 // G: 진행 상황(이 브라우저에만 저장) — w 정답, gs 낸 단어, done 끝났는지, used 이미 나온 단어, solved 맞힌 개수
 let G = null, bySim = true, again = false, ready = false, busy = false, xl = false;
+let skin = localStorage.getItem(SKIN) === "h" ? "h" : "x";      // 위장 화면 모양: x 엑셀, h 한글
 const save = () => localStorage.setItem(KEY, JSON.stringify(G));
 const show = (id, on) => $(id).classList.toggle("hide", !on);
-// 알림은 엑셀 화면에만 씀(보통 화면은 겉모습만 있는 가짜라 단어를 내도 판이 진행되지 않음)
-const say = (n, x) => { $("msgX").textContent = x || "준비"; };
-const box = () => $(xl ? "guessX" : "guessN");
+// 알림은 위장 화면에만 씀(보통 화면은 겉모습만 있는 가짜라 단어를 내도 판이 진행되지 않음)
+const say = (n, x) => { $("msgX").textContent = x || "준비"; $("msgH").textContent = x && x !== "준비" ? x : "삽입"; };
+const box = () => $(!xl ? "guessN" : skin === "h" ? "guessH" : "guessX");
 
 // ---- 화면 바꾸기: 단어 칸에 들어가는 말을 내면 엑셀 모양, Esc를 누르면 보통 화면 ----
 function setXl(on) {
@@ -128,10 +180,12 @@ function setXl(on) {
   if (on) sessionStorage.setItem(OPEN, "1"); else sessionStorage.removeItem(OPEN);
   $("baseCss").disabled = on;
   document.documentElement.classList.toggle("xl", on);
-  show("norm", !on); show("app", on);
-  document.title = on ? "실적집계_4분기.xlsx - Excel" : "히든 워드 · 혼자 하기";
+  show("norm", !on); show("app", on && skin === "x"); show("hwp", on && skin === "h");
+  document.title = !on ? "히든 워드 · 혼자 하기" : skin === "h" ? "세특 작성_2학기.hwp - 한글" : "세특 작성_2학기.xlsx - Excel";
   if (ready && G && (!on || !G.done)) box().focus();
 }
+// 위장 화면 맨 위 파일 이름을 누르면 엑셀 ↔ 한글
+function flipSkin() { skin = skin === "h" ? "x" : "h"; localStorage.setItem(SKIN, skin); setXl(true); }
 async function sha(t) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -207,11 +261,32 @@ function renderX(a, last) {
   $("sheet").textContent = "Sheet" + ((G.solved || 0) + 1);
   $("hSim").onclick = sortFlip;
 }
+// ---- 한글 화면 그리기 ----
+function lineH(x, cls, note) {
+  return `<tr class="${cls || ""}"><td class="c">${x.n}</td><td>${esc(x.w)}</td><td class="r">${x.s.toFixed(2)}</td>` +
+    `<td class="r">${x.r == null ? "" : x.r === 0 ? "0" : x.r > 1000 ? "1000+" : x.r}</td><td class="c">${note || ""}</td></tr>`;
+}
+function renderH(a, last) {
+  let h = `<colgroup><col style="width:12%"><col style="width:34%"><col style="width:18%"><col style="width:16%"><col style="width:20%"></colgroup>` +
+    `<tr><th>번호</th><th>항목</th><th id="hSimH">비율(%)</th><th>순위</th><th>비고</th></tr>`;
+  if (G.done === "giveup") h += lineH({ n: "", w: G.w, s: 100, r: 0 }, "top", "마감");
+  if (last) h += lineH(last, "cur", again ? "중복" : "최근");
+  for (const x of a) h += lineH(x, x.r === 0 ? "top" : "", x.r === 0 ? "일치" : "");
+  for (let i = 0; i < 3; i++) h += "<tr><td></td><td></td><td></td><td></td><td></td></tr>";
+  $("gridH").innerHTML = h;
+  $("docNo").textContent = "정리 " + ((G.solved || 0) + 1);
+  $("posH").textContent = (G.gs.length + 5) + "줄 1칸";
+  $("stH").textContent = "항목 " + G.gs.length + " · 누계 " + (G.solved || 0);
+  $("btnNextH").disabled = !G.done;
+  $("btnGiveUpH").disabled = !!G.done;
+  $("guessH").disabled = !!G.done;
+  $("hSimH").onclick = sortFlip;
+}
 function render() {
   const a = G.gs.slice();
   if (bySim) a.sort((x, y) => y.s - x.s); else a.reverse();
   const last = !G.done && (G.gs.find(x => x.w === G.lastW) || G.gs[G.gs.length - 1]) || null;
-  renderN(a, last); renderX(a, last);
+  renderN(a, last); renderX(a, last); renderH(a, last);
 }
 
 // ---- 단어 내기 ----
@@ -239,15 +314,16 @@ async function go() {
 }
 function giveUp() {
   if (!xl || !G || G.done) return;
-  if (confirm(xl ? "이 시트를 마감할까요?" : "포기하고 정답을 볼까요?")) { G.done = "giveup"; save(); render(); say("", "마감됨"); }
+  if (confirm(skin === "h" ? "이 문서를 마감할까요?" : "이 시트를 마감할까요?")) { G.done = "giveup"; save(); render(); say("", "마감됨"); }
 }
 function sortFlip() { bySim = !bySim; render(); }
 
-for (const id of ["guessN", "guessX"]) $(id).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) go(); };
+for (const id of ["guessN", "guessX", "guessH"]) $(id).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) go(); };
 $("btnGo").onclick = go;
-$("btnGiveUpN").onclick = $("btnGiveUpX").onclick = giveUp;
-$("btnNextN").onclick = $("btnNextX").onclick = () => newWord();
-$("btnSortN").onclick = $("btnSortX").onclick = sortFlip;
+$("btnGiveUpN").onclick = $("btnGiveUpX").onclick = $("btnGiveUpH").onclick = giveUp;
+$("btnNextN").onclick = $("btnNextX").onclick = $("btnNextH").onclick = () => newWord();
+$("btnSortN").onclick = $("btnSortX").onclick = $("btnSortH").onclick = sortFlip;
+$("nmX").onclick = $("nmH").onclick = flipSkin;
 
 if (sessionStorage.getItem(OPEN)) setXl(true);
 (async function () {
