@@ -107,8 +107,8 @@ const HW = {};
   let words = null, V = null, idx = null, norms = null;
   HW.loadVec = async function () {
     const [wt, vb] = await Promise.all([
-      fetch("vec/words.txt?v=11").then(r => { if (!r.ok) throw new Error("words.txt"); return r.text(); }),
-      fetch("vec/vectors.bin?v=11").then(r => { if (!r.ok) throw new Error("vectors.bin"); return r.arrayBuffer(); })
+      fetch("vec/words.txt?v=12").then(r => { if (!r.ok) throw new Error("words.txt"); return r.text(); }),
+      fetch("vec/vectors.bin?v=12").then(r => { if (!r.ok) throw new Error("vectors.bin"); return r.arrayBuffer(); })
     ]);
     words = wt.split("\n");
     V = new Int8Array(vb);
@@ -121,14 +121,49 @@ const HW = {};
     }
     return words.length;
   };
-  HW.has = w => !!idx && idx.has(w);
+  // 기본 단어(화면을 열 때 받는 30만 개) 밖의 단어는 조각 파일에서 그때그때 받아 X에 넣어 둠
+  const X = new Map(), shards = new Map(), NS = 1024;
+  function shardOf(w) {
+    let x = 2166136261;
+    for (let i = 0; i < w.length; i++) x = Math.imul(x ^ w.charCodeAt(i), 16777619) >>> 0;
+    return x % NS;
+  }
+  function readShard(buf) {
+    const dv = new DataView(buf), n = dv.getUint32(0, true), len = dv.getUint32(4, true);
+    const ws = new TextDecoder().decode(new Uint8Array(buf, 8, len)).split("\n");
+    const a = new Int8Array(buf, 8 + len, n * D);
+    for (let i = 0; i < n; i++) {
+      let s = 0; const o = i * D;
+      for (let j = 0; j < D; j++) s += a[o + j] * a[o + j];
+      X.set(ws[i], { a, o, n: Math.sqrt(s) || 1 });
+    }
+  }
+  // 단어를 쓸 수 있게 준비함(필요하면 조각을 받음). 끝내 없는 단어면 false
+  HW.load = async function (w) {
+    if (!idx) return false;
+    if (idx.has(w) || X.has(w)) return true;
+    if (!HW.isWord(w)) return false;
+    const k = shardOf(w);
+    if (!shards.has(k)) shards.set(k, fetch("vec/x/" + k + ".bin?v=12")
+      .then(r => { if (!r.ok) throw new Error("조각 " + k); return r.arrayBuffer(); }).then(readShard)
+      .catch(e => { shards.delete(k); throw e; }));
+    await shards.get(k);
+    return X.has(w);
+  };
+  HW.has = w => !!idx && (idx.has(w) || X.has(w));
+  const ref = w => idx.has(w) ? { a: V, o: idx.get(w) * D, n: norms[idx.get(w)] } : X.get(w);
+  function simRef(p, q) {
+    let s = 0;
+    for (let j = 0; j < D; j++) s += p.a[p.o + j] * q.a[q.o + j];
+    return s / (p.n * q.n);
+  }
   function simIdx(a, b) {
     let s = 0; const oa = a * D, ob = b * D;
     for (let j = 0; j < D; j++) s += V[oa + j] * V[ob + j];
     return s / (norms[a] * norms[b]);
   }
   // 두 단어의 유사도(%) — 코사인 유사도 × 100
-  HW.sim = (a, b) => Math.round(simIdx(idx.get(a), idx.get(b)) * 10000) / 100;
+  HW.sim = (a, b) => Math.round(simRef(ref(a), ref(b)) * 10000) / 100;
   // 순위 계산에 넣는 단어인지: 자주 쓰는 단어 범위 안, 히든 워드가 들어 있지 않은 것, 조사가 붙지 않은 꼴
   function isCand(i, a) {
     const w = words[i];
@@ -139,16 +174,15 @@ const HW = {};
   // a(히든 워드)를 기준으로 w가 몇 번째로 가까운지
   let rankFor = null, rankSims = null;
   HW.rank = function (a, w) {
-    if (!idx.has(a) || !idx.has(w)) return null;
+    if (!HW.has(a) || !HW.has(w)) return null;
     if (a === w) return 0;
-    const ia = idx.get(a);
     if (rankFor !== a) {
-      const lim = Math.min(words.length, 60000), arr = [];
-      for (let i = 0; i < lim; i++) if (isCand(i, a)) arr.push(simIdx(ia, i));
+      const lim = Math.min(words.length, 60000), arr = [], pa = ref(a), q = { a: V, o: 0, n: 1 };
+      for (let i = 0; i < lim; i++) if (isCand(i, a)) { q.o = i * D; q.n = norms[i]; arr.push(simRef(pa, q)); }
       rankSims = Float32Array.from(arr).sort();
       rankFor = a;
     }
-    const s = Math.fround(simIdx(ia, idx.get(w)));
+    const s = Math.fround(simRef(ref(a), ref(w)));
     let lo = 0, hi = rankSims.length;            // s보다 큰 값의 개수를 이분 탐색으로 셈
     while (lo < hi) { const m = (lo + hi) >> 1; if (rankSims[m] > s) hi = m; else lo = m + 1; }
     return rankSims.length - lo + 1;

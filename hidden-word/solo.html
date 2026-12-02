@@ -5,10 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>히든 워드 · 혼자 하기</title>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13" id="baseCss">
+<style>
+.hide { display: none !important; }
+
+/* ---- 엑셀 모양 화면(들어가는 말을 낸 뒤) ---- */
+html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
+#app, #app * { box-sizing: border-box; }
+#app { height: 100%; display: flex; flex-direction: column; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; font-size: 13px; color: #222; background: #f3f3f3; }
+.xl-title { background: #217346; color: #fff; height: 34px; display: flex; align-items: center; padding: 0 12px; gap: 14px; flex: none; }
+.xl-title .nm { flex: 1; text-align: center; font-size: 13px; }
+.xl-title .sv { font-size: 12px; opacity: .9; }
+.xl-title .win { letter-spacing: 14px; font-size: 13px; }
+.xl-tabs { background: #217346; display: flex; padding: 0 6px; flex: none; white-space: nowrap; overflow: hidden; }
+.xl-tabs span { color: #fff; padding: 6px 12px; font-size: 13px; }
+.xl-tabs span.on { background: #f3f3f3; color: #217346; font-weight: 700; border-radius: 3px 3px 0 0; }
+.xl-rib { background: #f3f3f3; border-bottom: 1px solid #d0d0d0; display: flex; padding: 6px 8px; flex: none; overflow: hidden; white-space: nowrap; }
+.xl-grp { padding: 0 12px; border-right: 1px solid #d8d8d8; display: flex; flex-direction: column; justify-content: space-between; height: 62px; }
+.xl-grp .bt { display: flex; gap: 4px; align-items: center; }
+.xl-grp .cap { font-size: 11px; color: #777; text-align: center; }
+.xl-grp button, .xl-grp .fk { font: inherit; font-size: 12px; background: none; border: 1px solid transparent; padding: 4px 7px; border-radius: 2px; color: #333; margin: 0; }
+.xl-grp button { cursor: pointer; }
+.xl-grp button:hover { background: #dcebe2; border-color: #9fc7b0; }
+.xl-grp button:disabled { color: #aaa; cursor: default; background: none; border-color: transparent; }
+.xl-grp .fk b { font-size: 14px; }
+.xl-fx { background: #fff; border-bottom: 1px solid #d0d0d0; display: flex; align-items: center; height: 28px; flex: none; }
+.xl-fx .nb { width: 76px; border-right: 1px solid #d0d0d0; height: 100%; display: flex; align-items: center; padding: 0 8px; font-size: 12px; }
+.xl-fx .fx { width: 34px; text-align: center; color: #888; font-style: italic; border-right: 1px solid #e3e3e3; }
+#guessX { flex: 1; height: 100%; border: 0; padding: 0 8px; margin: 0; font: inherit; font-size: 13px; outline: none; background: #fff; color: #222; }
+.xl-grid { flex: 1; overflow: auto; background: #fff; }
+#grid { border-collapse: collapse; table-layout: fixed; }
+#grid th, #grid td { border: 1px solid #e1e1e1; height: 22px; padding: 0 6px; font-weight: 400; overflow: hidden; white-space: nowrap; }
+#grid thead th { position: sticky; top: 0; z-index: 2; background: #f3f3f3; color: #555; border-color: #cfcfcf; text-align: center; font-size: 12px; cursor: default; }
+#grid tbody th { position: sticky; left: 0; z-index: 1; background: #f3f3f3; color: #555; border-color: #cfcfcf; text-align: center; font-size: 12px; width: 38px; }
+#grid thead th.cn { width: 38px; left: 0; z-index: 3; }
+#grid td.r { text-align: right; }
+#grid td.hd { background: #e2efda; font-weight: 700; text-align: center; cursor: pointer; }
+#grid tr.cur td { background-color: #fff8dc; }
+#grid tr.cur td.sel { outline: 2px solid #217346; outline-offset: -2px; }
+#grid tr.top td { background-color: #e2efda; font-weight: 700; }
+#grid td.bar { background-repeat: no-repeat; background-size: var(--p) 100%; background-image: linear-gradient(90deg, #9fd3b4, #d7ecdf); }
+.xl-sheets { background: #f3f3f3; border-top: 1px solid #d0d0d0; height: 26px; display: flex; align-items: flex-end; padding-left: 46px; flex: none; }
+.xl-sheets span { padding: 4px 16px; font-size: 12px; color: #555; }
+.xl-sheets span.on { background: #fff; color: #217346; font-weight: 700; border-bottom: 2px solid #217346; }
+.xl-stat { background: #217346; color: #fff; height: 22px; display: flex; align-items: center; padding: 0 10px; font-size: 12px; gap: 18px; flex: none; }
+.xl-stat .sp { flex: 1; }
+</style>
 </head>
 <body>
-<div class="wrap narrow">
+
+<!-- 보통 화면 -->
+<div class="wrap narrow" id="norm">
   <header class="top">
     <h1><small>HIDDEN WORD · 혼자 하기</small>히든 워드</h1>
     <div class="row" style="margin:0">
@@ -21,21 +68,13 @@
 
   <div id="secPlay" class="card hide">
     <div class="row" style="margin-top:0">
-      <select id="kind">
-        <option value="all">일반 + 인공지능 기초</option>
-        <option value="gen">일반 단어</option>
-        <option value="ai">인공지능 기초 단어</option>
-      </select>
-      <span class="sub">다음 단어부터 적용됩니다.</span>
-    </div>
-    <div class="row">
-      <input type="text" id="guess" class="grow" lang="ko" placeholder="단어(명사)" autocomplete="off">
+      <input type="text" id="guessN" class="grow" lang="ko" placeholder="단어" autocomplete="off">
       <button class="main" id="btnGo">내기</button>
     </div>
-    <div class="msg" id="msg"></div>
+    <div class="msg" id="msgN"></div>
     <div id="last"></div>
     <div class="row">
-      <button id="btnGiveUp">포기하고 정답 보기</button>
+      <button id="btnGiveUpN">포기하고 정답 보기</button>
     </div>
   </div>
 
@@ -43,92 +82,183 @@
     <div class="sub" id="doneHead"></div>
     <div class="big accc" id="doneWord"></div>
     <p id="doneLine"></p>
-    <button class="main" id="btnNext">다음 단어</button>
+    <button class="main" id="btnNextN">다음 단어</button>
   </div>
 
   <div id="secList" class="card hide">
-    <div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">낸 단어</h2><button id="btnSort"></button></div>
+    <div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">낸 단어</h2><button id="btnSortN"></button></div>
     <div id="list"></div>
   </div>
 </div>
 
-<script src="lists.js?v=11"></script>
-<script src="common.js?v=11"></script>
+<!-- 엑셀 모양 화면 -->
+<div id="app" class="hide">
+  <div class="xl-title"><span class="sv">자동 저장 ●</span><span class="nm">실적집계_4분기.xlsx - Excel</span><span class="win">– □ ×</span></div>
+  <div class="xl-tabs"><span>파일</span><span class="on">홈</span><span>삽입</span><span>페이지 레이아웃</span><span>수식</span><span>데이터</span><span>검토</span><span>보기</span></div>
+  <div class="xl-rib">
+    <div class="xl-grp"><div class="bt"><span class="fk">붙여넣기</span><span class="fk">잘라내기</span><span class="fk">복사</span></div><div class="cap">클립보드</div></div>
+    <div class="xl-grp"><div class="bt"><span class="fk">맑은 고딕</span><span class="fk">11</span><span class="fk"><b>가</b></span><span class="fk"><i>가</i></span><span class="fk"><u>가</u></span></div><div class="cap">글꼴</div></div>
+    <div class="xl-grp"><div class="bt"><span class="fk">왼쪽</span><span class="fk">가운데</span><span class="fk">오른쪽</span><span class="fk">병합</span></div><div class="cap">맞춤</div></div>
+    <div class="xl-grp"><div class="bt"><button id="btnSortX" title="비율순 / 입력순">정렬 및 필터</button></div><div class="cap">편집</div></div>
+    <div class="xl-grp"><div class="bt"><button id="btnGiveUpX" title="이 시트 마감">시트 마감</button><button id="btnNextX" title="새 시트">새 시트</button></div><div class="cap">셀</div></div>
+    <div class="xl-grp" style="border:0"><div class="bt"><span class="fk">조건부 서식</span><span class="fk">표 서식</span><span class="fk">셀 스타일</span></div><div class="cap">스타일</div></div>
+  </div>
+  <div class="xl-fx"><div class="nb" id="nb">B2</div><div class="fx">fx</div><input type="text" id="guessX" lang="ko" autocomplete="off" spellcheck="false"></div>
+  <div class="xl-grid"><table id="grid"></table></div>
+  <div class="xl-sheets"><span class="on" id="sheet">Sheet1</span><span>집계</span><span>참고</span></div>
+  <div class="xl-stat"><span id="msgX">준비</span><span class="sp"></span><span id="st1"></span><span id="st2"></span><span>100%</span></div>
+</div>
+
+<script src="solo_words.js?v=13"></script>
+<script src="common.js?v=13"></script>
 <script>
-const $ = HW.$, esc = HW.esc, KEY = "hw_solo";
-// G: 진행 상황(이 브라우저에만 저장) — w 히든 워드, cat 분류, gs 낸 단어, done 끝났는지, used 이미 나온 단어, solved 맞힌 개수
-let G = null, bySim = true, again = false;
+const $ = HW.$, esc = HW.esc, KEY = "hw_solo", OPEN = "hw_solo_open";
+const PW = "7dc39b5f3c197e8e08e781146b83799bf8810e76e33c86d66f9479fe1ab941ae";   // 들어가는 말의 SHA-256
+// G: 진행 상황(이 브라우저에만 저장) — w 정답, gs 낸 단어, done 끝났는지, used 이미 나온 단어, solved 맞힌 개수
+let G = null, bySim = true, again = false, ready = false, busy = false, xl = false;
 const save = () => localStorage.setItem(KEY, JSON.stringify(G));
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+// 알림: n은 보통 화면, x는 엑셀 화면에 쓰는 말
+const say = (n, x) => { $("msgN").textContent = n || ""; $("msgX").textContent = x || "준비"; };
+const box = () => $(xl ? "guessX" : "guessN");
 
-function pool(kind) {
-  const src = kind === "gen" ? GEN_WORDS : kind === "ai" ? AI_WORDS : GEN_WORDS.concat(AI_WORDS);
-  return src.filter(w => w.length >= 2 && HW.has(w));
+// ---- 화면 바꾸기: 단어 칸에 들어가는 말을 내면 엑셀 모양, Esc를 누르면 보통 화면 ----
+function setXl(on) {
+  xl = on;
+  if (on) sessionStorage.setItem(OPEN, "1"); else sessionStorage.removeItem(OPEN);
+  $("baseCss").disabled = on;
+  document.documentElement.classList.toggle("xl", on);
+  show("norm", !on); show("app", on);
+  document.title = on ? "실적집계_4분기.xlsx - Excel" : "히든 워드 · 혼자 하기";
+  if (ready && G && !G.done) box().focus();
 }
-function newWord() {
-  const kind = $("kind").value;
-  let c = pool(kind).filter(w => !G.used.includes(w));
-  if (!c.length) { G.used = []; c = pool(kind); }          // 다 나왔으면 처음부터 다시
-  const w = c[Math.floor(Math.random() * c.length)];
-  G.w = w; G.cat = AI_WORDS.includes(w) ? "ai" : "gen"; G.gs = []; G.done = null; G.kind = kind; G.lastW = null; again = false;
-  G.used.push(w);
-  save(); render();
-  $("guess").focus();
+async function sha(t) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && xl) setXl(false); });
+
+// ---- 단어 고르기 ----
+const pool = () => [...new Set(SOLO_WORDS)].filter(w => w.length >= 2);
+async function newWord() {
+  let w = null;
+  for (let t = 0; t < 20 && !w; t++) {
+    let c = pool().filter(x => !G.used.includes(x));
+    if (!c.length) { G.used = []; c = pool(); }          // 다 나왔으면 처음부터 다시
+    const x = c[Math.floor(Math.random() * c.length)];
+    G.used.push(x);
+    try { if (await HW.load(x)) w = x; } catch (e) {}    // 벡터에 없는 말은 건너뜀
+  }
+  if (!w) return say("단어를 불러오지 못했습니다. 새로 고침 해 주세요.", "열지 못했습니다. 새로 고침 하세요.");
+  G.w = w; G.gs = []; G.done = null; G.lastW = null; again = false;
+  save(); render(); say();
+  box().focus();
 }
 
+// ---- 보통 화면 그리기 ----
 function row(x, hit) {
   return `<div class="hint ${hit ? "hit" : ""}"><div class="n">${x.n}</div>
     <div><div class="w">${esc(x.w)}</div><div class="bar"><i style="width:${Math.max(0, Math.min(100, x.s))}%"></i></div></div>
     <div class="p">${x.s.toFixed(2)}%<small>${HW.rankText(x.r)}</small></div></div>`;
 }
-function render() {
+function renderN(a, last) {
   $("solved").textContent = G.solved || 0;
   $("tries").textContent = G.gs.length + (G.done ? 0 : 1);
   show("secPlay", !G.done); show("secDone", !!G.done); show("secList", G.gs.length > 0);
   if (G.done) {
     $("doneHead").textContent = G.done === "win" ? "정답" : "히든 워드";
     $("doneWord").textContent = G.w;
-    $("doneLine").innerHTML = (G.done === "win" ? `<b class="okc">${G.gs.length}번 만에 맞혔습니다.</b>` : `<b class="noc">포기했습니다.</b> 낸 단어 ${G.gs.length}개`)
-      + (G.cat === "ai" ? " <span class='pill ai'>인공지능 기초</span>" : "");
+    $("doneLine").innerHTML = G.done === "win" ? `<b class="okc">${G.gs.length}번 만에 맞혔습니다.</b>` : `<b class="noc">포기했습니다.</b> 낸 단어 ${G.gs.length}개`;
   }
-  const last = G.gs.find(x => x.w === G.lastW) || G.gs[G.gs.length - 1];
-  $("last").innerHTML = last && !G.done ? `<div class="stagehead">${again ? "이미 낸 단어" : "방금 낸 단어"}</div>` + row(last) : "";
+  $("last").innerHTML = last ? `<div class="stagehead">${again ? "이미 낸 단어" : "방금 낸 단어"}</div>` + row(last) : "";
+  $("list").innerHTML = a.map(x => row(x, x.r === 0)).join("");
+  $("btnSortN").textContent = bySim ? "낸 순서로 보기" : "유사도순으로 보기";
+}
+
+// ---- 엑셀 화면 그리기 ----
+const COLS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"], WID = [56, 170, 110, 96, 120, 90, 90, 90, 90, 90, 90, 90];
+function tr(n, cells, cls) {
+  let h = `<tr class="${cls || ""}"><th>${n}</th>`;
+  for (let i = 0; i < COLS.length; i++) h += cells[i] || "<td></td>";
+  return h + "</tr>";
+}
+function line(n, x, cls, note) {
+  const p = Math.max(0, Math.min(100, x.s));
+  return tr(n, [`<td class="r">${x.n}</td>`, `<td class="${cls === "cur" ? "sel" : ""}">${esc(x.w)}</td>`,
+    `<td class="r bar" style="--p:${p}%">${x.s.toFixed(2)}</td>`, `<td class="r">${x.r == null ? "" : x.r === 0 ? "0" : x.r > 1000 ? "1000+" : x.r}</td>`,
+    `<td>${note || ""}</td>`], cls);
+}
+function renderX(a, last) {
+  let h = "<thead><tr><th class='cn'></th>" + COLS.map((c, i) => `<th style="width:${WID[i]}px">${c}</th>`).join("") + "</tr></thead><tbody>";
+  h += tr(1, ["<td class='hd'>번호</td>", "<td class='hd'>항목</td>", "<td class='hd' id='hSim'>비율(%)</td>", "<td class='hd'>순위</td>", "<td class='hd'>비고</td>"]);
+  let n = 2;
+  if (G.done === "giveup") h += line(n++, { n: "", w: G.w, s: 100, r: 0 }, "top", "마감");
+  if (last) h += line(n++, last, "cur", again ? "중복" : "");
+  for (const x of a) h += line(n++, x, x.r === 0 ? "top" : "", x.r === 0 ? "일치" : "");
+  for (const end = Math.max(n + 12, 45); n < end; n++) h += tr(n, []);
+  $("grid").innerHTML = h + "</tbody>";
+  $("nb").textContent = "B" + (G.done ? 2 : G.gs.length + 2);
+  $("st1").textContent = "개수: " + G.gs.length;
+  $("st2").textContent = "누계: " + (G.solved || 0);
+  $("btnNextX").disabled = !G.done;
+  $("btnGiveUpX").disabled = !!G.done;
+  $("guessX").disabled = !!G.done;
+  $("sheet").textContent = "Sheet" + ((G.solved || 0) + 1);
+  $("hSim").onclick = sortFlip;
+}
+function render() {
   const a = G.gs.slice();
   if (bySim) a.sort((x, y) => y.s - x.s); else a.reverse();
-  $("list").innerHTML = a.map(x => row(x, x.r === 0)).join("");
-  $("btnSort").textContent = bySim ? "낸 순서로 보기" : "유사도순으로 보기";
+  const last = !G.done && (G.gs.find(x => x.w === G.lastW) || G.gs[G.gs.length - 1]) || null;
+  renderN(a, last); renderX(a, last);
 }
-function show(id, on) { $(id).classList.toggle("hide", !on); }
 
-function go() {
-  const w = HW.norm($("guess").value), m = $("msg");
-  m.textContent = "";
-  if (G.done) return;
-  if (!HW.isWord(w)) return m.textContent = "한글 단어 하나를 입력해 주세요.";
-  if (!HW.has(w)) return m.textContent = "단어 벡터에 없는 단어입니다.";
-  $("guess").value = "";
+// ---- 단어 내기 ----
+async function go() {
+  const el = box(), raw = el.value.trim(), w = HW.norm(raw);
+  if (raw && raw.length <= 20 && await sha(raw) === PW) { el.value = ""; say(); return setXl(!xl); }
+  if (!ready || !G || G.done || busy) return;
+  if (!HW.isWord(w)) return say("한글 단어 하나를 입력해 주세요.", "한글 항목 하나를 입력하세요.");
+  busy = true;
+  let ok = false;
+  try { ok = await HW.load(w); }
+  catch (e) { busy = false; return say("단어를 불러오지 못했습니다. 다시 내 보세요.", "불러오지 못했습니다. 다시 입력하세요."); }
+  busy = false;
+  if (!ok) return say("단어 벡터에 없는 단어입니다.", "목록에 없는 항목입니다: " + w);
+  el.value = ""; say();
   // 이미 낸 단어는 횟수에 넣지 않고 맨 위에 다시 보여 줌
   if (G.gs.some(x => x.w === w)) { G.lastW = w; again = true; save(); return render(); }
   G.lastW = w; again = false;
   const hit = w === G.w;
   G.gs.push({ n: G.gs.length + 1, w, s: hit ? 100 : HW.sim(G.w, w), r: HW.rank(G.w, w) });
-  if (hit) { G.done = "win"; G.solved = (G.solved || 0) + 1; }
+  if (hit) { G.done = "win"; G.solved = (G.solved || 0) + 1; say("", "완료 · " + G.gs.length + "행"); }
   save(); render();
-  if (hit) $("btnNext").focus();
+  if (hit && !xl) $("btnNextN").focus();
 }
+function giveUp() {
+  if (!G || G.done) return;
+  if (confirm(xl ? "이 시트를 마감할까요?" : "포기하고 정답을 볼까요?")) { G.done = "giveup"; save(); render(); say("", "마감됨"); }
+}
+function sortFlip() { bySim = !bySim; render(); }
 
+for (const id of ["guessN", "guessX"]) $(id).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) go(); };
 $("btnGo").onclick = go;
-$("guess").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) go(); };
-$("btnGiveUp").onclick = () => { if (confirm("포기하고 정답을 볼까요?")) { G.done = "giveup"; save(); render(); } };
-$("btnNext").onclick = newWord;
-$("btnSort").onclick = () => { bySim = !bySim; render(); };
+$("btnGiveUpN").onclick = $("btnGiveUpX").onclick = giveUp;
+$("btnNextN").onclick = $("btnNextX").onclick = () => newWord();
+$("btnSortN").onclick = $("btnSortX").onclick = sortFlip;
 
+if (sessionStorage.getItem(OPEN)) setXl(true);
 (async function () {
+  say("", "통합 문서를 여는 중…");
   try { await HW.loadVec(); }
-  catch (e) { $("loading").innerHTML = "불러오지 못했습니다: " + esc(e.message); return; }
+  catch (e) { $("loading").innerHTML = "불러오지 못했습니다: " + esc(e.message); return say("", "열지 못했습니다: " + e.message); }
   show("loading", false);
+  ready = true;
   try { G = JSON.parse(localStorage.getItem(KEY)); } catch (e) { G = null; }
-  if (!G || !G.w || !HW.has(G.w)) { G = { used: (G && G.used) || [], solved: (G && G.solved) || 0, gs: [] }; newWord(); }
-  else { $("kind").value = G.kind || "all"; render(); }
+  let ok = false;
+  try { ok = !!(G && G.w) && await HW.load(G.w); } catch (e) {}
+  if (!ok) { G = { used: (G && G.used) || [], solved: (G && G.solved) || 0, gs: [] }; await newWord(); }
+  else { render(); say("", G.done ? "마감됨" : "준비"); if (!G.done) box().focus(); }
 })();
 </script>
 </body>
