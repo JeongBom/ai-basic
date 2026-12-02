@@ -118,8 +118,8 @@ const PW = "7dc39b5f3c197e8e08e781146b83799bf8810e76e33c86d66f9479fe1ab941ae";  
 let G = null, bySim = true, again = false, ready = false, busy = false, xl = false;
 const save = () => localStorage.setItem(KEY, JSON.stringify(G));
 const show = (id, on) => $(id).classList.toggle("hide", !on);
-// 알림: n은 보통 화면, x는 엑셀 화면에 쓰는 말
-const say = (n, x) => { $("msgN").textContent = n || ""; $("msgX").textContent = x || "준비"; };
+// 알림은 엑셀 화면에만 씀(보통 화면은 겉모습만 있는 가짜라 단어를 내도 판이 진행되지 않음)
+const say = (n, x) => { $("msgX").textContent = x || "준비"; };
 const box = () => $(xl ? "guessX" : "guessN");
 
 // ---- 화면 바꾸기: 단어 칸에 들어가는 말을 내면 엑셀 모양, Esc를 누르면 보통 화면 ----
@@ -130,7 +130,7 @@ function setXl(on) {
   document.documentElement.classList.toggle("xl", on);
   show("norm", !on); show("app", on);
   document.title = on ? "실적집계_4분기.xlsx - Excel" : "히든 워드 · 혼자 하기";
-  if (ready && G && !G.done) box().focus();
+  if (ready && G && (!on || !G.done)) box().focus();
 }
 async function sha(t) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
@@ -162,8 +162,9 @@ function row(x, hit) {
     <div class="p">${x.s.toFixed(2)}%<small>${HW.rankText(x.r)}</small></div></div>`;
 }
 function renderN(a, last) {
-  $("solved").textContent = G.solved || 0;
-  $("tries").textContent = G.gs.length + (G.done ? 0 : 1);
+  $("solved").textContent = 0; $("tries").textContent = 1;
+  show("secPlay", true); show("secDone", false); show("secList", false);
+  return;                                  // 보통 화면에는 실제 진행을 보여 주지 않음
   show("secPlay", !G.done); show("secDone", !!G.done); show("secList", G.gs.length > 0);
   if (G.done) {
     $("doneHead").textContent = G.done === "win" ? "정답" : "히든 워드";
@@ -216,7 +217,8 @@ function render() {
 // ---- 단어 내기 ----
 async function go() {
   const el = box(), raw = el.value.trim(), w = HW.norm(raw);
-  if (raw && raw.length <= 20 && await sha(raw) === PW) { el.value = ""; say(); return setXl(!xl); }
+  if (raw && raw.length <= 20 && await sha(raw) === PW) { el.value = ""; $("msgN").textContent = ""; say(); return setXl(!xl); }
+  if (!xl) { $("msgN").textContent = !raw ? "" : HW.isWord(w) ? "단어 벡터에 없는 단어입니다." : "한글 단어 하나를 입력해 주세요."; return; }
   if (!ready || !G || G.done || busy) return;
   if (!HW.isWord(w)) return say("한글 단어 하나를 입력해 주세요.", "한글 항목 하나를 입력하세요.");
   busy = true;
@@ -236,7 +238,7 @@ async function go() {
   if (hit && !xl) $("btnNextN").focus();
 }
 function giveUp() {
-  if (!G || G.done) return;
+  if (!xl || !G || G.done) return;
   if (confirm(xl ? "이 시트를 마감할까요?" : "포기하고 정답을 볼까요?")) { G.done = "giveup"; save(); render(); say("", "마감됨"); }
 }
 function sortFlip() { bySim = !bySim; render(); }
