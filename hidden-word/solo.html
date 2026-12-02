@@ -45,6 +45,7 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
 #grid tr.cur td.sel { outline: 2px solid #217346; outline-offset: -2px; }
 #grid tr.top td { background-color: #e2efda; font-weight: 700; }
 #grid td.bar { background-repeat: no-repeat; background-size: var(--p) 100%; background-image: linear-gradient(90deg, #9fd3b4, #d7ecdf); }
+#grid td.side { background: #f2f2f2; }
 .xl-sheets { background: #f3f3f3; border-top: 1px solid #d0d0d0; height: 26px; display: flex; align-items: flex-end; padding-left: 46px; flex: none; }
 .xl-sheets span { padding: 4px 16px; font-size: 12px; color: #555; }
 .xl-sheets span.on { background: #fff; color: #217346; font-weight: 700; border-bottom: 2px solid #217346; }
@@ -155,18 +156,19 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
     <p class="dt" id="docNo">정리 1</p>
     <p>1. 작성 항목 검토</p>
     <div class="hw-in"><span>&nbsp;&nbsp;가. 검토 항목:</span><input type="text" id="guessH" lang="ko" autocomplete="off" spellcheck="false"></div>
+    <p id="infoH">&nbsp;&nbsp;나. 기준 비율:</p>
     <table id="gridH"></table>
   </div></div>
   <div class="hw-stat"><span>1/1쪽</span><span>1단</span><span id="posH">5줄 1칸</span><span id="msgH">삽입</span><span class="sp"></span><span id="stH"></span><span>변경 내용 [기록 중지]</span><span>100%</span></div>
 </div>
 
-<script src="solo_words.js?v=13"></script>
-<script src="common.js?v=13"></script>
+<script src="solo_words.js?v=15"></script>
+<script src="common.js?v=14"></script>
 <script>
 const $ = HW.$, esc = HW.esc, KEY = "hw_solo", OPEN = "hw_solo_open", SKIN = "hw_solo_skin";
 const PW = "7dc39b5f3c197e8e08e781146b83799bf8810e76e33c86d66f9479fe1ab941ae";   // 들어가는 말의 SHA-256
 // G: 진행 상황(이 브라우저에만 저장) — w 정답, gs 낸 단어, done 끝났는지, used 이미 나온 단어, solved 맞힌 개수
-let G = null, bySim = true, again = false, ready = false, busy = false, xl = false;
+let G = null, sortBy = "sim", numDir = -1, again = false, ready = false, busy = false, xl = false;
 let skin = localStorage.getItem(SKIN) === "h" ? "h" : "x";      // 위장 화면 모양: x 엑셀, h 한글
 const save = () => localStorage.setItem(KEY, JSON.stringify(G));
 const show = (id, on) => $(id).classList.toggle("hide", !on);
@@ -182,7 +184,7 @@ function setXl(on) {
   document.documentElement.classList.toggle("xl", on);
   show("norm", !on); show("app", on && skin === "x"); show("hwp", on && skin === "h");
   document.title = !on ? "히든 워드 · 혼자 하기" : skin === "h" ? "세특 작성_2학기.hwp - 한글" : "세특 작성_2학기.xlsx - Excel";
-  if (ready && G && (!on || !G.done)) box().focus();
+  if (ready && G) box().focus();
 }
 // 위장 화면 맨 위 파일 이름을 누르면 엑셀 ↔ 한글
 function flipSkin() { skin = skin === "h" ? "x" : "h"; localStorage.setItem(SKIN, skin); setXl(true); }
@@ -215,120 +217,129 @@ function row(x, hit) {
     <div><div class="w">${esc(x.w)}</div><div class="bar"><i style="width:${Math.max(0, Math.min(100, x.s))}%"></i></div></div>
     <div class="p">${x.s.toFixed(2)}%<small>${HW.rankText(x.r)}</small></div></div>`;
 }
-function renderN(a, last) {
+function renderN() {                      // 보통 화면에는 실제 진행을 보여 주지 않음
   $("solved").textContent = 0; $("tries").textContent = 1;
   show("secPlay", true); show("secDone", false); show("secList", false);
-  return;                                  // 보통 화면에는 실제 진행을 보여 주지 않음
-  show("secPlay", !G.done); show("secDone", !!G.done); show("secList", G.gs.length > 0);
-  if (G.done) {
-    $("doneHead").textContent = G.done === "win" ? "정답" : "히든 워드";
-    $("doneWord").textContent = G.w;
-    $("doneLine").innerHTML = G.done === "win" ? `<b class="okc">${G.gs.length}번 만에 맞혔습니다.</b>` : `<b class="noc">포기했습니다.</b> 낸 단어 ${G.gs.length}개`;
-  }
-  $("last").innerHTML = last ? `<div class="stagehead">${again ? "이미 낸 단어" : "방금 낸 단어"}</div>` + row(last) : "";
-  $("list").innerHTML = a.map(x => row(x, x.r === 0)).join("");
-  $("btnSortN").textContent = bySim ? "낸 순서로 보기" : "유사도순으로 보기";
 }
 
-// ---- 엑셀 화면 그리기 ----
-const COLS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"], WID = [56, 170, 110, 96, 120, 90, 90, 90, 90, 90, 90, 90];
-function tr(n, cells, cls) {
-  let h = `<tr class="${cls || ""}"><th>${n}</th>`;
-  for (let i = 0; i < COLS.length; i++) h += cells[i] || "<td></td>";
-  return h + "</tr>";
+// ---- 순위(꼬맨틀 방식) ----
+// r: 0 정답, 1~1000 순위, 그 밖은 1000위 이상. q: 사전에는 없지만 1000번째보다 가까운 말(????)
+const rankText = x => x.r === 0 ? "정답" : x.r >= 1 && x.r <= 1000 ? String(x.r) : x.q ? "????" : "1000위 이상";
+const rankBar = x => x.r >= 1 && x.r <= 1000 ? (1001 - x.r) / 10 : 0;
+const noteOf = x => x.r === 0 ? (G.done === "giveup" ? "마감" : "일치") : "";
+function ordered() {
+  const a = G.gs.slice();
+  if (sortBy === "num") a.sort((x, y) => numDir * (x.n - y.n));
+  else if (sortBy === "alpha") a.sort((x, y) => x.w.localeCompare(y.w, "ko"));
+  else a.sort((x, y) => y.s - x.s);
+  return a;
 }
-function line(n, x, cls, note) {
-  const p = Math.max(0, Math.min(100, x.s));
-  return tr(n, [`<td class="r">${x.n}</td>`, `<td class="${cls === "cur" ? "sel" : ""}">${esc(x.w)}</td>`,
-    `<td class="r bar" style="--p:${p}%">${x.s.toFixed(2)}</td>`, `<td class="r">${x.r == null ? "" : x.r === 0 ? "0" : x.r > 1000 ? "1000+" : x.r}</td>`,
-    `<td>${note || ""}</td>`], cls);
+function sortSet(k) {
+  if (k === "num") numDir = sortBy === "num" ? -numDir : 1;
+  sortBy = k; render();
+}
+const sortNext = () => sortSet(sortBy === "sim" ? "num" : sortBy === "num" ? "alpha" : "sim");
+
+// ---- 엑셀 화면 그리기 ----
+const COLS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"], WID = [56, 170, 110, 110, 100, 60, 96, 90, 90, 90, 90, 90];
+function cellsX(x, cur, note) {
+  return [`<td class="r">${x.n}</td>`, `<td class="${cur ? "sel" : ""}">${esc(x.w)}</td>`, `<td class="r">${x.s.toFixed(2)}</td>`,
+    `<td class="r bar" style="--p:${rankBar(x)}%">${rankText(x)}</td>`, `<td>${note || ""}</td>`];
 }
 function renderX(a, last) {
+  const rows = [{ c: ["<td class='hd' id='hNum'>번호</td>", "<td class='hd' id='hWord'>항목</td>", "<td class='hd' id='hSim'>비율(%)</td>", "<td class='hd'>순위</td>", "<td class='hd'>비고</td>"] }];
+  if (last) rows.push({ c: cellsX(last, true, again ? "중복" : noteOf(last)), k: "cur" });
+  for (const x of a) rows.push({ c: cellsX(x, false, noteOf(x)), k: x.r === 0 ? "top" : "" });
+  while (rows.length < Math.max(G.gs.length + 14, 45)) rows.push({ c: [] });
+  // 오른쪽 작은 표: 정답과 1·10·1000번째로 가까운 단어의 유사도
+  const N = HW.near(G.w), side = [["기준", "비율(%)"], ["1번째", N.top.toFixed(2)], ["10번째", N.top10.toFixed(2)], ["1000번째", N.rest.toFixed(2)]];
+  side.forEach((v, i) => { rows[i].c[6] = `<td class="${i ? "side" : "hd"}">${v[0]}</td>`; rows[i].c[7] = `<td class="${i ? "side r" : "hd"}">${v[1]}</td>`; });
   let h = "<thead><tr><th class='cn'></th>" + COLS.map((c, i) => `<th style="width:${WID[i]}px">${c}</th>`).join("") + "</tr></thead><tbody>";
-  h += tr(1, ["<td class='hd'>번호</td>", "<td class='hd'>항목</td>", "<td class='hd' id='hSim'>비율(%)</td>", "<td class='hd'>순위</td>", "<td class='hd'>비고</td>"]);
-  let n = 2;
-  if (G.done === "giveup") h += line(n++, { n: "", w: G.w, s: 100, r: 0 }, "top", "마감");
-  if (last) h += line(n++, last, "cur", again ? "중복" : "");
-  for (const x of a) h += line(n++, x, x.r === 0 ? "top" : "", x.r === 0 ? "일치" : "");
-  for (const end = Math.max(n + 12, 45); n < end; n++) h += tr(n, []);
+  rows.forEach((r, i) => {
+    h += `<tr class="${r.k || ""}"><th>${i + 1}</th>`;
+    for (let c = 0; c < COLS.length; c++) h += r.c[c] || "<td></td>";
+    h += "</tr>";
+  });
   $("grid").innerHTML = h + "</tbody>";
-  $("nb").textContent = "B" + (G.done ? 2 : G.gs.length + 2);
+  $("nb").textContent = "B" + (G.gs.length + 2);
   $("st1").textContent = "개수: " + G.gs.length;
   $("st2").textContent = "누계: " + (G.solved || 0);
   $("btnNextX").disabled = !G.done;
   $("btnGiveUpX").disabled = !!G.done;
-  $("guessX").disabled = !!G.done;
-  $("sheet").textContent = "Sheet" + ((G.solved || 0) + 1);
-  $("hSim").onclick = sortFlip;
+  $("sheet").textContent = "Sheet" + ((G.solved || 0) + (G.done === "win" ? 0 : 1));
+  $("hNum").onclick = () => sortSet("num"); $("hWord").onclick = () => sortSet("alpha"); $("hSim").onclick = () => sortSet("sim");
 }
+
 // ---- 한글 화면 그리기 ----
 function lineH(x, cls, note) {
   return `<tr class="${cls || ""}"><td class="c">${x.n}</td><td>${esc(x.w)}</td><td class="r">${x.s.toFixed(2)}</td>` +
-    `<td class="r">${x.r == null ? "" : x.r === 0 ? "0" : x.r > 1000 ? "1000+" : x.r}</td><td class="c">${note || ""}</td></tr>`;
+    `<td class="r">${rankText(x)}</td><td class="c">${note || ""}</td></tr>`;
 }
 function renderH(a, last) {
-  let h = `<colgroup><col style="width:12%"><col style="width:34%"><col style="width:18%"><col style="width:16%"><col style="width:20%"></colgroup>` +
-    `<tr><th>번호</th><th>항목</th><th id="hSimH">비율(%)</th><th>순위</th><th>비고</th></tr>`;
-  if (G.done === "giveup") h += lineH({ n: "", w: G.w, s: 100, r: 0 }, "top", "마감");
-  if (last) h += lineH(last, "cur", again ? "중복" : "최근");
-  for (const x of a) h += lineH(x, x.r === 0 ? "top" : "", x.r === 0 ? "일치" : "");
+  let h = `<colgroup><col style="width:12%"><col style="width:34%"><col style="width:18%"><col style="width:18%"><col style="width:18%"></colgroup>` +
+    `<tr><th id="hNumH">번호</th><th id="hWordH">항목</th><th id="hSimH">비율(%)</th><th>순위</th><th>비고</th></tr>`;
+  if (last) h += lineH(last, "cur", again ? "중복" : noteOf(last) || "최근");
+  for (const x of a) h += lineH(x, x.r === 0 ? "top" : "", noteOf(x));
   for (let i = 0; i < 3; i++) h += "<tr><td></td><td></td><td></td><td></td><td></td></tr>";
   $("gridH").innerHTML = h;
-  $("docNo").textContent = "정리 " + ((G.solved || 0) + 1);
-  $("posH").textContent = (G.gs.length + 5) + "줄 1칸";
+  const N = HW.near(G.w);
+  $("infoH").innerHTML = `&nbsp;&nbsp;나. 기준 비율: 1번째 ${N.top.toFixed(2)} / 10번째 ${N.top10.toFixed(2)} / 1,000번째 ${N.rest.toFixed(2)}`;
+  $("docNo").textContent = "정리 " + ((G.solved || 0) + (G.done === "win" ? 0 : 1));
+  $("posH").textContent = (G.gs.length + 6) + "줄 1칸";
   $("stH").textContent = "항목 " + G.gs.length + " · 누계 " + (G.solved || 0);
   $("btnNextH").disabled = !G.done;
   $("btnGiveUpH").disabled = !!G.done;
-  $("guessH").disabled = !!G.done;
-  $("hSimH").onclick = sortFlip;
+  $("hNumH").onclick = () => sortSet("num"); $("hWordH").onclick = () => sortSet("alpha"); $("hSimH").onclick = () => sortSet("sim");
 }
+// 방금 낸 단어를 맨 위에, 나머지는 그 아래에 정렬해서 보여 줌
 function render() {
-  const a = G.gs.slice();
-  if (bySim) a.sort((x, y) => y.s - x.s); else a.reverse();
-  const last = !G.done && (G.gs.find(x => x.w === G.lastW) || G.gs[G.gs.length - 1]) || null;
-  renderN(a, last); renderX(a, last); renderH(a, last);
+  const last = G.gs.find(x => x.w === G.lastW) || null;
+  const a = ordered().filter(x => x !== last);
+  renderN(); renderX(a, last); renderH(a, last);
 }
 
 // ---- 단어 내기 ----
 async function go() {
-  const el = box(), raw = el.value.trim(), w = HW.norm(raw);
+  const el = box(), raw = el.value.trim(), w = HW.norm(raw).replace(/[!*\/]/g, "");
   if (raw && raw.length <= 20 && await sha(raw) === PW) { el.value = ""; $("msgN").textContent = ""; say(); return setXl(!xl); }
   if (!xl) { $("msgN").textContent = !raw ? "" : HW.isWord(w) ? "단어 벡터에 없는 단어입니다." : "한글 단어 하나를 입력해 주세요."; return; }
-  if (!ready || !G || G.done || busy) return;
-  if (!HW.isWord(w)) return say("한글 단어 하나를 입력해 주세요.", "한글 항목 하나를 입력하세요.");
+  if (!ready || !G || busy || !w) return;
   busy = true;
   let ok = false;
-  try { ok = await HW.load(w); }
-  catch (e) { busy = false; return say("단어를 불러오지 못했습니다. 다시 내 보세요.", "불러오지 못했습니다. 다시 입력하세요."); }
+  try { ok = HW.isWord(w) && await HW.load(w); }
+  catch (e) { busy = false; return say("", "응답이 없습니다. 다시 입력하세요."); }
   busy = false;
-  if (!ok) return say("단어 벡터에 없는 단어입니다.", "목록에 없는 항목입니다: " + w);
-  el.value = ""; say();
+  if (!ok) return say("", w + "은(는) 알 수 없는 항목입니다.");
+  el.value = ""; say("", G.done === "win" ? "완료" : G.done ? "마감됨" : "준비");
+  G.lastW = w;
   // 이미 낸 단어는 횟수에 넣지 않고 맨 위에 다시 보여 줌
-  if (G.gs.some(x => x.w === w)) { G.lastW = w; again = true; save(); return render(); }
-  G.lastW = w; again = false;
-  const hit = w === G.w;
-  G.gs.push({ n: G.gs.length + 1, w, s: hit ? 100 : HW.sim(G.w, w), r: HW.rank(G.w, w) });
-  if (hit) { G.done = "win"; G.solved = (G.solved || 0) + 1; say("", "완료 · " + G.gs.length + "행"); }
+  if (G.gs.some(x => x.w === w)) { again = true; save(); return render(); }
+  again = false;
+  const hit = w === G.w, N = HW.near(G.w), s = hit ? 100 : HW.sim(G.w, w), r = hit ? 0 : N.rank.get(w) || null;
+  G.gs.push({ n: G.gs.length + 1, w, s, r, q: !hit && !r && s >= N.rest });
+  if (hit && !G.done) { G.done = "win"; G.solved = (G.solved || 0) + 1; say("", "완료 · " + G.gs.length + "번째"); }
   save(); render();
-  if (hit && !xl) $("btnNextN").focus();
 }
+// 포기: 정답을 한 줄로 넣고 끝냄(그 뒤에도 단어는 계속 내 볼 수 있음)
 function giveUp() {
   if (!xl || !G || G.done) return;
-  if (confirm(skin === "h" ? "이 문서를 마감할까요?" : "이 시트를 마감할까요?")) { G.done = "giveup"; save(); render(); say("", "마감됨"); }
+  if (!confirm(skin === "h" ? "이 문서를 마감할까요?" : "이 시트를 마감할까요?")) return;
+  G.gs.push({ n: G.gs.length + 1, w: G.w, s: 100, r: 0 });
+  G.done = "giveup"; G.lastW = G.w; again = false;
+  save(); render(); say("", "마감됨");
 }
-function sortFlip() { bySim = !bySim; render(); }
 
 for (const id of ["guessN", "guessX", "guessH"]) $(id).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) go(); };
 $("btnGo").onclick = go;
 $("btnGiveUpN").onclick = $("btnGiveUpX").onclick = $("btnGiveUpH").onclick = giveUp;
 $("btnNextN").onclick = $("btnNextX").onclick = $("btnNextH").onclick = () => newWord();
-$("btnSortN").onclick = $("btnSortX").onclick = $("btnSortH").onclick = sortFlip;
+$("btnSortX").onclick = $("btnSortH").onclick = sortNext;
 $("nmX").onclick = $("nmH").onclick = flipSkin;
 
 if (sessionStorage.getItem(OPEN)) setXl(true);
 (async function () {
   say("", "통합 문서를 여는 중…");
-  try { await HW.loadVec(); }
+  try { await HW.loadVec(); await HW.loadDict(); }
   catch (e) { $("loading").innerHTML = "불러오지 못했습니다: " + esc(e.message); return say("", "열지 못했습니다: " + e.message); }
   show("loading", false);
   ready = true;
@@ -336,7 +347,18 @@ if (sessionStorage.getItem(OPEN)) setXl(true);
   let ok = false;
   try { ok = !!(G && G.w) && await HW.load(G.w); } catch (e) {}
   if (!ok) { G = { used: (G && G.used) || [], solved: (G && G.solved) || 0, gs: [] }; await newWord(); }
-  else { render(); say("", G.done ? "마감됨" : "준비"); if (!G.done) box().focus(); }
+  else {
+    // 저장해 둔 판의 순위를 지금 방식으로 다시 매김
+    const N = HW.near(G.w), gs = [];
+    for (const x of G.gs) {
+      try { if (!(await HW.load(x.w))) continue; } catch (e) { continue; }
+      const hit = x.w === G.w, s = hit ? 100 : HW.sim(G.w, x.w), r = hit ? 0 : N.rank.get(x.w) || null;
+      gs.push({ n: gs.length + 1, w: x.w, s, r, q: !hit && !r && s >= N.rest });
+    }
+    if (G.done === "giveup" && !gs.some(x => x.r === 0)) gs.push({ n: gs.length + 1, w: G.w, s: 100, r: 0 });
+    G.gs = gs; save();
+    render(); say("", G.done === "win" ? "완료" : G.done ? "마감됨" : "준비"); box().focus();
+  }
 })();
 </script>
 </body>

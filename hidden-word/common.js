@@ -187,6 +187,40 @@ const HW = {};
     while (lo < hi) { const m = (lo + hi) >> 1; if (rankSims[m] > s) hi = m; else lo = m + 1; }
     return rankSims.length - lo + 1;
   };
+  // ---- 꼬맨틀 방식 순위(혼자 하기): 맞춤법 사전에 실린 단어끼리만 견주어 1~1000위를 매김 ----
+  let dBits = null, dW = null, dV = null, dN = null;
+  HW.loadDict = async function () {
+    const get = (f, t) => fetch("vec/d/" + f + "?v=14").then(r => { if (!r.ok) throw new Error(f); return t ? r.text() : r.arrayBuffer(); });
+    const [cb, wt, vb] = await Promise.all([get("core.bin"), get("words.txt", 1), get("vectors.bin")]);
+    dBits = new Uint8Array(cb); dW = wt.split("\n"); dV = new Int8Array(vb);
+    dN = new Float32Array(dW.length);
+    for (let i = 0; i < dW.length; i++) {
+      let t = 0; const o = i * D;
+      for (let j = 0; j < D; j++) t += dV[o + j] * dV[o + j];
+      dN[i] = Math.sqrt(t) || 1;
+    }
+    return dW.length;
+  };
+  // a(정답)와 가까운 사전 단어 1000개: rank 단어→순위(1~1000), top·top10·rest 1·10·1000번째 유사도(%)
+  let nearFor = null, nearRes = null;
+  HW.near = function (a) {
+    if (nearFor === a) return nearRes;
+    const pa = ref(a), q = { a: V, o: 0, n: 1 }, arr = [];
+    for (let i = 0; i < words.length; i++) {
+      if (!(dBits[i >> 3] & (1 << (i & 7))) || words[i] === a) continue;
+      q.o = i * D; q.n = norms[i]; arr.push([simRef(pa, q), words[i]]);
+    }
+    q.a = dV;
+    for (let i = 0; i < dW.length; i++) {
+      if (dW[i] === a) continue;
+      q.o = i * D; q.n = dN[i]; arr.push([simRef(pa, q), dW[i]]);
+    }
+    arr.sort((x, y) => y[0] - x[0]);
+    const top = arr.slice(0, 1000), pc = x => Math.round(x * 10000) / 100;
+    nearFor = a;
+    nearRes = { rank: new Map(top.map((x, i) => [x[1], i + 1])), top: pc(top[0][0]), top10: pc(top[9][0]), rest: pc(top[999][0]) };
+    return nearRes;
+  };
   // a와 가장 비슷한 단어들(자주 쓰는 단어 범위 안에서)
   HW.nearest = function (a, k, skip) {
     const ia = idx.get(a), out = [];
