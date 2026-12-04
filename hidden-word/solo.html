@@ -134,7 +134,7 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
     <div class="xl-grp"><div class="bt"><span class="fk">붙여넣기</span><span class="fk">잘라내기</span><span class="fk">복사</span></div><div class="cap">클립보드</div></div>
     <div class="xl-grp"><div class="bt"><span class="fk">맑은 고딕</span><span class="fk">11</span><span class="fk"><b>가</b></span><span class="fk"><i>가</i></span><span class="fk"><u>가</u></span></div><div class="cap">글꼴</div></div>
     <div class="xl-grp"><div class="bt"><span class="fk">왼쪽</span><span class="fk">가운데</span><span class="fk">오른쪽</span><span class="fk">병합</span></div><div class="cap">맞춤</div></div>
-    <div class="xl-grp"><div class="bt"><button id="btnSortX" title="비율순 / 입력순">정렬 및 필터</button></div><div class="cap">편집</div></div>
+    <div class="xl-grp"><div class="bt"><button id="btnSortX" title="비율순 / 입력순">정렬 및 필터</button><button id="btnHintX" title="참고 항목 추가">검토</button></div><div class="cap">편집</div></div>
     <div class="xl-grp"><div class="bt"><button id="btnGiveUpX" title="이 시트 마감">시트 마감</button><button id="btnNextX" title="새 시트">새 시트</button></div><div class="cap">셀</div></div>
     <div class="xl-grp" style="border:0"><div class="bt"><span class="fk">조건부 서식</span><span class="fk">표 서식</span><span class="fk">셀 스타일</span></div><div class="cap">스타일</div></div>
   </div>
@@ -148,7 +148,7 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
 <div id="hwp" class="hide">
   <div class="hw-title"><span class="lg">한</span><span class="nm" id="nmH">세특 작성_2학기.hwp - 한글</span><span class="win">– □ ×</span></div>
   <div class="hw-menu"><span>파일</span><span class="on">편집</span><span>보기</span><span>입력</span><span>서식</span><span>쪽</span><span>보안</span><span>검토</span><span>도구</span></div>
-  <div class="hw-tool"><span class="fk">오려 두기</span><span class="fk">복사하기</span><span class="fk">붙이기</span><span class="fk">모양 복사</span><i class="hw-sep"></i><span class="fk">글자 모양</span><span class="fk">문단 모양</span><i class="hw-sep"></i><button id="btnSortH" title="비율순 / 입력순">정렬</button><button id="btnGiveUpH" title="이 문서 마감">문서 마감</button><button id="btnNextH" title="새 문서">새 문서</button><button id="btnTopH" title="참고 목록 보기 / 숨기기">참고 목록</button><i class="hw-sep"></i><span class="fk">찾기</span><span class="fk">표</span><span class="fk">차트</span></div>
+  <div class="hw-tool"><span class="fk">오려 두기</span><span class="fk">복사하기</span><span class="fk">붙이기</span><span class="fk">모양 복사</span><i class="hw-sep"></i><span class="fk">글자 모양</span><span class="fk">문단 모양</span><i class="hw-sep"></i><button id="btnSortH" title="비율순 / 입력순">정렬</button><button id="btnHintH" title="참고 항목 추가">맞춤법</button><button id="btnGiveUpH" title="이 문서 마감">문서 마감</button><button id="btnNextH" title="새 문서">새 문서</button><button id="btnTopH" title="참고 목록 보기 / 숨기기">참고 목록</button><i class="hw-sep"></i><span class="fk">찾기</span><span class="fk">표</span><span class="fk">차트</span></div>
   <div class="hw-fmt"><span class="bx">바탕글</span><span class="bx">대표</span><span class="bx">함초롬바탕</span><span class="bx">10.0 pt</span><span class="fk"><b>가</b></span><span class="fk"><i>가</i></span><span class="fk"><u>가</u></span><i class="hw-sep"></i><span class="fk">양쪽 정렬</span><span class="fk">가운데</span><span class="bx">160 %</span></div>
   <div class="hw-ruler"></div>
   <div class="hw-body"><div class="hw-page">
@@ -157,6 +157,7 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
     <p>1. 작성 항목 검토</p>
     <div class="hw-in"><span>&nbsp;&nbsp;가. 검토 항목:</span><input type="text" id="guessH" lang="ko" autocomplete="off" spellcheck="false"></div>
     <p id="infoH">&nbsp;&nbsp;나. 기준 비율:</p>
+    <p id="hintH"></p>
     <table id="gridH" class="hwt"></table>
     <div id="topH"></div>
   </div></div>
@@ -208,7 +209,7 @@ async function newWord() {
     try { if (await HW.load(x)) w = x; } catch (e) {}    // 벡터에 없는 말은 건너뜀
   }
   if (!w) return say("단어를 불러오지 못했습니다. 새로 고침 해 주세요.", "열지 못했습니다. 새로 고침 하세요.");
-  G.w = w; G.gs = []; G.done = null; G.lastW = null; again = false; viewTop = false;
+  G.w = w; G.gs = []; G.done = null; G.lastW = null; again = false; viewTop = false; G.hf = null; G.hn = 0;
   save(); render(); say();
   box().focus();
 }
@@ -228,7 +229,7 @@ function renderN() {                      // 보통 화면에는 실제 진행�
 // r: 0 정답, 1~1000 순위, 그 밖은 1000위 이상. q: 사전에는 없지만 1000번째보다 가까운 말(????)
 const rankText = x => x.r === 0 ? "정답" : x.r >= 1 && x.r <= 1000 ? String(x.r) : x.q ? "????" : "1000위 이상";
 const rankBar = x => x.r >= 1 && x.r <= 1000 ? (1001 - x.r) / 10 : 0;
-const noteOf = x => x.r === 0 ? (G.done === "giveup" ? "마감" : "일치") : "";
+const noteOf = x => x.r === 0 ? (G.done === "giveup" ? "마감" : "일치") : x.h ? "참고" : "";
 function ordered() {
   const a = G.gs.slice();
   if (sortBy === "num") a.sort((x, y) => numDir * (x.n - y.n));
@@ -275,6 +276,7 @@ function renderX(a, last) {
   // 오른쪽 작은 표: 정답과 1·10·1000번째로 가까운 단어의 유사도
   const N = HW.near(G.w), side = [["기준", "비율(%)"], ["1번째", N.top.toFixed(2)], ["10번째", N.top10.toFixed(2)], ["1000번째", N.rest.toFixed(2)]];
   side.forEach((v, i) => { rows[i].c[6] = `<td class="${i ? "side" : "hd"}">${v[0]}</td>`; rows[i].c[7] = `<td class="${i ? "side r" : "hd"}">${v[1]}</td>`; });
+  if (G.hf) { rows[5].c[6] = `<td class="side" colspan="6" style="overflow:visible">참고: ${esc(G.hf)}</td>`; for (let c = 7; c < 12; c++) rows[5].c[c] = " "; }
   let h = "<thead><tr><th class='cn'></th>" + COLS.map((c, i) => `<th style="width:${WID[i]}px">${c}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach((r, i) => {
     h += `<tr class="${r.k || ""}"><th>${i + 1}</th>`;
@@ -305,6 +307,7 @@ function renderH(a, last) {
   $("gridH").innerHTML = h;
   const N = HW.near(G.w);
   $("infoH").innerHTML = `&nbsp;&nbsp;나. 기준 비율: 1번째 ${N.top.toFixed(2)} / 10번째 ${N.top10.toFixed(2)} / 1,000번째 ${N.rest.toFixed(2)}`;
+  $("hintH").innerHTML = G.hf ? "&nbsp;&nbsp;다. 참고: " + esc(G.hf) : "";
   $("docNo").textContent = "정리 " + ((G.solved || 0) + (G.done === "win" ? 0 : 1));
   $("posH").textContent = (G.gs.length + 6) + "줄 1칸";
   $("stH").textContent = "항목 " + G.gs.length + " · 누계 " + (G.solved || 0);
@@ -350,6 +353,55 @@ async function go() {
   if (hit && !G.done) { G.done = "win"; G.solved = (G.solved || 0) + 1; say("", "완료 · " + G.gs.length + "번째"); }
   save(); render();
 }
+// ---- 참고(힌트) ----
+// 처음(1000위 안에 든 단어가 아직 없을 때)에는 분야 한 줄, 그다음부터는 내 최고 순위의 절반쯤 되는 단어를 하나 넣어 줌
+const FIELDS = {
+  "먹을거리": "음식 요리 과일 반찬 음료", "몸·건강": "신체 건강 병원 질병 근육", "자연·날씨": "자연 날씨 바다 하늘 계절",
+  "동물·식물": "동물 식물 나무 곤충 꽃", "물질·자원": "금속 물질 자원 연료 재료", "집·살림": "가구 부엌 청소 살림 주택",
+  "옷·꾸밈": "의류 패션 화장 장신구 옷감", "사람·관계": "가족 친구 이웃 부부 동료", "마음·감정": "감정 기분 사랑 슬픔 분노",
+  "생각·말": "생각 대화 의견 설명 질문", "배움·학교": "학교 공부 교육 수업 시험", "일·직업": "직업 회사 업무 근무 사업",
+  "돈·경제": "경제 가격 은행 투자 소비", "나라·사회": "정치 법률 사회 정부 선거", "믿음·의례": "종교 신앙 예배 의식 기도",
+  "문화·예술": "음악 미술 영화 문학 공연", "운동·놀이": "운동 경기 놀이 선수 게임", "탈것·이동": "교통 자동차 여행 도로 운전",
+  "장소·건물": "건물 도시 장소 시설 마을", "시간·때": "시간 날짜 기간 순간 시대", "수·양·모양": "숫자 크기 모양 무게 길이",
+  "과학·기술": "과학 기술 컴퓨터 기계 실험", "싸움·위험": "전쟁 범죄 사고 무기 폭력",
+  "몸의 움직임": "걷다 뛰다 앉다 오르다 달리다", "손으로 하는 일": "만들다 자르다 잡다 던지다 씻다",
+  "말하고 생각하는 일": "말하다 생각하다 느끼다 묻다 믿다", "상태·성질": "크다 좋다 어렵다 예쁘다 차갑다",
+  "달라지는 일": "변하다 늘다 사라지다 생기다 줄다", "주고받는 일": "주다 받다 사다 팔다 보내다"
+};
+const stem = w => w.endsWith("다") && w.length > 2 ? w.slice(0, -1) : w;
+function fieldOf(a) {
+  const kind = a.endsWith("하다") ? "'~하다'로 끝나는 말" : a.endsWith("다") ? "'~다'로 끝나는 말" : "명사";
+  let best = "", bs = -1;
+  for (const k in FIELDS) {
+    const ws = FIELDS[k].split(" ").filter(w => w !== a && HW.has(w));
+    if (!ws.length) continue;
+    const v = ws.map(w => HW.sim(a, w)).sort((x, y) => y - x), m = (v[0] + (v[1] == null ? v[0] : v[1])) / 2;   // 가장 가까운 두 낱말의 평균
+    if (m > bs) { bs = m; best = k; }
+  }
+  return kind + " · " + best + " 쪽";
+}
+function hint() {
+  if (!xl || !ready || !G || G.done) return;
+  const N = HW.near(G.w), ranks = G.gs.map(x => x.r).filter(r => r >= 1 && r <= 1000);
+  const best = ranks.length ? Math.min(...ranks) : 1001;
+  if (best > 1000 && !G.hf) {
+    G.hf = fieldOf(G.w); G.hn = (G.hn || 0) + 1;
+    save(); render(); return say("", "참고를 추가했습니다.");
+  }
+  // 정답이 그대로 들어 있거나 정답의 조각인 말은 건너뜀
+  // 참고로 넣는 말은 흔히 쓰는 낱말(정답 후보 목록) 가운데서만 고름
+  const mine = new Set(G.gs.map(x => x.w)), st = stem(G.w), common = new Set(SOLO_WORDS);
+  let pick = null;
+  for (let t = best > 1000 ? 500 : Math.floor(best / 2); t >= 1 && !pick; t--) {
+    const c = N.list[t - 1];
+    if (common.has(c[0]) && !mine.has(c[0]) && !c[0].includes(st) && !G.w.includes(stem(c[0]))) pick = { n: G.gs.length + 1, w: c[0], s: c[1], r: t, h: true };
+  }
+  if (!pick) return say("", "더 추가할 참고 항목이 없습니다.");
+  G.gs.push(pick); G.lastW = pick.w; again = false; G.hn = (G.hn || 0) + 1;
+  save(); render(); say("", "참고 항목을 추가했습니다.");
+  box().focus();
+}
+
 // 포기: 정답을 한 줄로 넣고 끝냄(그 뒤에도 단어는 계속 내 볼 수 있음)
 function giveUp() {
   if (!xl || !G || G.done) return;
@@ -364,6 +416,7 @@ $("btnGo").onclick = go;
 $("btnGiveUpN").onclick = $("btnGiveUpX").onclick = $("btnGiveUpH").onclick = giveUp;
 $("btnNextN").onclick = $("btnNextX").onclick = $("btnNextH").onclick = () => newWord();
 $("btnSortX").onclick = $("btnSortH").onclick = sortNext;
+$("btnHintX").onclick = $("btnHintH").onclick = hint;
 $("nmX").onclick = $("nmH").onclick = flipSkin;
 $("sheet").onclick = () => { if (G) { viewTop = false; render(); } };
 $("sheetTop").onclick = () => { if (!G) return; if (!G.done) return say("", "마감한 뒤에 볼 수 있습니다."); viewTop = true; render(); };
@@ -386,7 +439,7 @@ if (sessionStorage.getItem(OPEN)) setXl(true);
     for (const x of G.gs) {
       try { if (!(await HW.load(x.w))) continue; } catch (e) { continue; }
       const hit = x.w === G.w, s = hit ? 100 : HW.sim(G.w, x.w), r = hit ? 0 : N.rank.get(x.w) || null;
-      gs.push({ n: gs.length + 1, w: x.w, s, r, q: !hit && !r && s >= N.rest });
+      gs.push({ n: gs.length + 1, w: x.w, s, r, q: !hit && !r && s >= N.rest, h: x.h });
     }
     if (G.done === "giveup" && !gs.some(x => x.r === 0)) gs.push({ n: gs.length + 1, w: G.w, s: 100, r: 0 });
     G.gs = gs; save();
