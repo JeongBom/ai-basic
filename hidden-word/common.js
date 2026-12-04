@@ -201,7 +201,7 @@ const HW = {};
     }
     return dW.length;
   };
-  // a(정답)와 가까운 사전 단어 1000개: rank 단어→순위(1~1000), top·top10·rest 1·10·1000번째 유사도(%)
+  // a(정답)와 가까운 사전 단어 1000개: list [단어, 유사도] 가까운 순, rank 단어→순위(1~1000), top·top10·rest 1·10·1000번째 유사도(%)
   let nearFor = null, nearRes = null;
   HW.near = function (a) {
     if (nearFor === a) return nearRes;
@@ -218,7 +218,7 @@ const HW = {};
     arr.sort((x, y) => y[0] - x[0]);
     const top = arr.slice(0, 1000), pc = x => Math.round(x * 10000) / 100;
     nearFor = a;
-    nearRes = { rank: new Map(top.map((x, i) => [x[1], i + 1])), top: pc(top[0][0]), top10: pc(top[9][0]), rest: pc(top[999][0]) };
+    nearRes = { list: top.map(x => [x[1], pc(x[0])]), rank: new Map(top.map((x, i) => [x[1], i + 1])), top: pc(top[0][0]), top10: pc(top[9][0]), rest: pc(top[999][0]) };
     return nearRes;
   };
   // a와 가장 비슷한 단어들(자주 쓰는 단어 범위 안에서)

@@ -47,7 +47,7 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
 #grid td.bar { background-repeat: no-repeat; background-size: var(--p) 100%; background-image: linear-gradient(90deg, #9fd3b4, #d7ecdf); }
 #grid td.side { background: #f2f2f2; }
 .xl-sheets { background: #f3f3f3; border-top: 1px solid #d0d0d0; height: 26px; display: flex; align-items: flex-end; padding-left: 46px; flex: none; }
-.xl-sheets span { padding: 4px 16px; font-size: 12px; color: #555; }
+.xl-sheets span { padding: 4px 16px; font-size: 12px; color: #555; cursor: default; }
 .xl-sheets span.on { background: #fff; color: #217346; font-weight: 700; border-bottom: 2px solid #217346; }
 .xl-stat { background: #217346; color: #fff; height: 22px; display: flex; align-items: center; padding: 0 10px; font-size: 12px; gap: 18px; flex: none; }
 .xl-stat .sp { flex: 1; }
@@ -78,11 +78,11 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
 .hw-page p { margin: 0 0 6px; }
 .hw-in { display: flex; align-items: baseline; }
 #guessH { flex: 1; border: 0; outline: 0; padding: 0; margin: 0 0 0 4px; font: inherit; color: #111; background: transparent; }
-#gridH { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
-#gridH th, #gridH td { border: 1px solid #333; padding: 1px 8px; height: 26px; }
-#gridH th { background: #e9ecef; font-weight: 700; text-align: center; cursor: pointer; }
-#gridH td.r { text-align: right; } #gridH td.c { text-align: center; }
-#gridH tr.cur td, #gridH tr.top td { font-weight: 700; }
+.hwt { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.hwt th, .hwt td { border: 1px solid #333; padding: 1px 8px; height: 26px; }
+.hwt th { background: #e9ecef; font-weight: 700; text-align: center; cursor: pointer; }
+.hwt td.r { text-align: right; } .hwt td.c { text-align: center; }
+.hwt tr.cur td, .hwt tr.top td { font-weight: 700; }
 .hw-stat { background: #f7f8fa; border-top: 1px solid #cfd4da; height: 22px; display: flex; align-items: center; padding: 0 10px; gap: 16px; flex: none; font-size: 11px; color: #444; white-space: nowrap; overflow: hidden; }
 .hw-stat .sp { flex: 1; }
 </style>
@@ -140,7 +140,7 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
   </div>
   <div class="xl-fx"><div class="nb" id="nb">B2</div><div class="fx">fx</div><input type="text" id="guessX" lang="ko" autocomplete="off" spellcheck="false"></div>
   <div class="xl-grid"><table id="grid"></table></div>
-  <div class="xl-sheets"><span class="on" id="sheet">Sheet1</span><span>집계</span><span>참고</span></div>
+  <div class="xl-sheets"><span class="on" id="sheet">Sheet1</span><span id="sheetTop">집계</span><span>참고</span></div>
   <div class="xl-stat"><span id="msgX">준비</span><span class="sp"></span><span id="st1"></span><span id="st2"></span><span>100%</span></div>
 </div>
 
@@ -148,7 +148,7 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
 <div id="hwp" class="hide">
   <div class="hw-title"><span class="lg">한</span><span class="nm" id="nmH">세특 작성_2학기.hwp - 한글</span><span class="win">– □ ×</span></div>
   <div class="hw-menu"><span>파일</span><span class="on">편집</span><span>보기</span><span>입력</span><span>서식</span><span>쪽</span><span>보안</span><span>검토</span><span>도구</span></div>
-  <div class="hw-tool"><span class="fk">오려 두기</span><span class="fk">복사하기</span><span class="fk">붙이기</span><span class="fk">모양 복사</span><i class="hw-sep"></i><span class="fk">글자 모양</span><span class="fk">문단 모양</span><i class="hw-sep"></i><button id="btnSortH" title="비율순 / 입력순">정렬</button><button id="btnGiveUpH" title="이 문서 마감">문서 마감</button><button id="btnNextH" title="새 문서">새 문서</button><i class="hw-sep"></i><span class="fk">찾기</span><span class="fk">표</span><span class="fk">차트</span></div>
+  <div class="hw-tool"><span class="fk">오려 두기</span><span class="fk">복사하기</span><span class="fk">붙이기</span><span class="fk">모양 복사</span><i class="hw-sep"></i><span class="fk">글자 모양</span><span class="fk">문단 모양</span><i class="hw-sep"></i><button id="btnSortH" title="비율순 / 입력순">정렬</button><button id="btnGiveUpH" title="이 문서 마감">문서 마감</button><button id="btnNextH" title="새 문서">새 문서</button><button id="btnTopH" title="참고 목록 보기 / 숨기기">참고 목록</button><i class="hw-sep"></i><span class="fk">찾기</span><span class="fk">표</span><span class="fk">차트</span></div>
   <div class="hw-fmt"><span class="bx">바탕글</span><span class="bx">대표</span><span class="bx">함초롬바탕</span><span class="bx">10.0 pt</span><span class="fk"><b>가</b></span><span class="fk"><i>가</i></span><span class="fk"><u>가</u></span><i class="hw-sep"></i><span class="fk">양쪽 정렬</span><span class="fk">가운데</span><span class="bx">160 %</span></div>
   <div class="hw-ruler"></div>
   <div class="hw-body"><div class="hw-page">
@@ -157,17 +157,19 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
     <p>1. 작성 항목 검토</p>
     <div class="hw-in"><span>&nbsp;&nbsp;가. 검토 항목:</span><input type="text" id="guessH" lang="ko" autocomplete="off" spellcheck="false"></div>
     <p id="infoH">&nbsp;&nbsp;나. 기준 비율:</p>
-    <table id="gridH"></table>
+    <table id="gridH" class="hwt"></table>
+    <div id="topH"></div>
   </div></div>
   <div class="hw-stat"><span>1/1쪽</span><span>1단</span><span id="posH">5줄 1칸</span><span id="msgH">삽입</span><span class="sp"></span><span id="stH"></span><span>변경 내용 [기록 중지]</span><span>100%</span></div>
 </div>
 
 <script src="solo_words.js?v=15"></script>
-<script src="common.js?v=14"></script>
+<script src="common.js?v=15"></script>
 <script>
 const $ = HW.$, esc = HW.esc, KEY = "hw_solo", OPEN = "hw_solo_open", SKIN = "hw_solo_skin";
 const PW = "7dc39b5f3c197e8e08e781146b83799bf8810e76e33c86d66f9479fe1ab941ae";   // 들어가는 말의 SHA-256
 // G: 진행 상황(이 브라우저에만 저장) — w 정답, gs 낸 단어, done 끝났는지, used 이미 나온 단어, solved 맞힌 개수
+let viewTop = false;     // 끝난 판에서 정답과 가까운 1000개 보기
 let G = null, sortBy = "sim", numDir = -1, again = false, ready = false, busy = false, xl = false;
 let skin = localStorage.getItem(SKIN) === "h" ? "h" : "x";      // 위장 화면 모양: x 엑셀, h 한글
 const save = () => localStorage.setItem(KEY, JSON.stringify(G));
@@ -206,7 +208,7 @@ async function newWord() {
     try { if (await HW.load(x)) w = x; } catch (e) {}    // 벡터에 없는 말은 건너뜀
   }
   if (!w) return say("단어를 불러오지 못했습니다. 새로 고침 해 주세요.", "열지 못했습니다. 새로 고침 하세요.");
-  G.w = w; G.gs = []; G.done = null; G.lastW = null; again = false;
+  G.w = w; G.gs = []; G.done = null; G.lastW = null; again = false; viewTop = false;
   save(); render(); say();
   box().focus();
 }
@@ -246,7 +248,26 @@ function cellsX(x, cur, note) {
   return [`<td class="r">${x.n}</td>`, `<td class="${cur ? "sel" : ""}">${esc(x.w)}</td>`, `<td class="r">${x.s.toFixed(2)}</td>`,
     `<td class="r bar" style="--p:${rankBar(x)}%">${rankText(x)}</td>`, `<td>${note || ""}</td>`];
 }
+// 끝난 판의 「집계」 시트: 정답과 가까운 사전 단어 1000개
+function renderTopX() {
+  const N = HW.near(G.w), mine = new Set(G.gs.map(x => x.w));
+  const rows = [["<td class='hd'>순위</td>", "<td class='hd'>항목</td>", "<td class='hd'>비율(%)</td>", "<td class='hd'>비고</td>"],
+    [`<td class="r">0</td>`, `<td>${esc(G.w)}</td>`, `<td class="r">100.00</td>`, "<td>기준</td>"]];
+  N.list.forEach((x, i) => rows.push([`<td class="r">${i + 1}</td>`, `<td>${esc(x[0])}</td>`, `<td class="r">${x[1].toFixed(2)}</td>`, `<td>${mine.has(x[0]) ? "입력" : ""}</td>`]));
+  let h = "<thead><tr><th class='cn'></th>" + COLS.map((c, i) => `<th style="width:${WID[i]}px">${c}</th>`).join("") + "</tr></thead><tbody>";
+  rows.forEach((r, i) => {
+    h += `<tr class="${i === 1 ? "top" : ""}"><th>${i + 1}</th>`;
+    for (let c = 0; c < COLS.length; c++) h += r[c] || "<td></td>";
+    h += "</tr>";
+  });
+  $("grid").innerHTML = h + "</tbody>";
+  $("nb").textContent = "A1";
+}
 function renderX(a, last) {
+  const vt = viewTop && !!G.done;
+  $("sheet").classList.toggle("on", !vt); $("sheetTop").classList.toggle("on", vt);
+  $("btnNextX").disabled = !G.done; $("btnGiveUpX").disabled = !!G.done;
+  if (vt) return renderTopX();
   const rows = [{ c: ["<td class='hd' id='hNum'>번호</td>", "<td class='hd' id='hWord'>항목</td>", "<td class='hd' id='hSim'>비율(%)</td>", "<td class='hd'>순위</td>", "<td class='hd'>비고</td>"] }];
   if (last) rows.push({ c: cellsX(last, true, again ? "중복" : noteOf(last)), k: "cur" });
   for (const x of a) rows.push({ c: cellsX(x, false, noteOf(x)), k: x.r === 0 ? "top" : "" });
@@ -289,6 +310,15 @@ function renderH(a, last) {
   $("stH").textContent = "항목 " + G.gs.length + " · 누계 " + (G.solved || 0);
   $("btnNextH").disabled = !G.done;
   $("btnGiveUpH").disabled = !!G.done;
+  $("btnTopH").disabled = !G.done;
+  let t = "";
+  if (viewTop && G.done) {
+    const mine = new Set(G.gs.map(x => x.w));
+    t = `<p style="margin-top:22px">2. 참고 목록</p><table class="hwt"><colgroup><col style="width:14%"><col style="width:42%"><col style="width:22%"><col style="width:22%"></colgroup>` +
+      `<tr><th>순위</th><th>항목</th><th>비율(%)</th><th>비고</th></tr>` +
+      N.list.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x[0])}</td><td class="r">${x[1].toFixed(2)}</td><td class="c">${mine.has(x[0]) ? "입력" : ""}</td></tr>`).join("") + "</table>";
+  }
+  $("topH").innerHTML = t;
   $("hNumH").onclick = () => sortSet("num"); $("hWordH").onclick = () => sortSet("alpha"); $("hSimH").onclick = () => sortSet("sim");
 }
 // 방금 낸 단어를 맨 위에, 나머지는 그 아래에 정렬해서 보여 줌
@@ -335,6 +365,9 @@ $("btnGiveUpN").onclick = $("btnGiveUpX").onclick = $("btnGiveUpH").onclick = gi
 $("btnNextN").onclick = $("btnNextX").onclick = $("btnNextH").onclick = () => newWord();
 $("btnSortX").onclick = $("btnSortH").onclick = sortNext;
 $("nmX").onclick = $("nmH").onclick = flipSkin;
+$("sheet").onclick = () => { if (G) { viewTop = false; render(); } };
+$("sheetTop").onclick = () => { if (!G) return; if (!G.done) return say("", "마감한 뒤에 볼 수 있습니다."); viewTop = true; render(); };
+$("btnTopH").onclick = () => { if (G && G.done) { viewTop = !viewTop; render(); } };
 
 if (sessionStorage.getItem(OPEN)) setXl(true);
 (async function () {
