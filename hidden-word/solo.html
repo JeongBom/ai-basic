@@ -527,7 +527,15 @@ async function openGame(c) {
   let R = null;
   try { await fbReady(); R = await HW.get("solo/" + code); net = true; }
   catch (e) { net = false; try { R = JSON.parse(localStorage.getItem(KEY + "_" + code)); } catch (e2) {} }
-  await adopt(R);
+  // 번호를 쓰기 전에 이 브라우저에 쌓아 둔 판이 있으면 한 번만 이 번호로 옮겨 옴(하던 판이 그대로 이어지고, 맞힌 개수는 더함)
+  let L = null;
+  try { L = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (L && L.w) {
+    const used = [...new Set(HW.list(L.used).concat(HW.list(R && R.used)))];
+    R = Object.assign({}, L, { used, solved: (L.solved || 0) + ((R && R.solved) || 0) });
+    localStorage.setItem(KEY + "_old", JSON.stringify(L)); localStorage.removeItem(KEY);
+    await adopt(R); save();
+  } else await adopt(R);
   if (!net) say("", "서버에 연결하지 못해 이 브라우저에만 저장합니다.");
 }
 // 다른 기기에서 진행한 내용이 있으면 이 창으로 돌아올 때 받아 옴
