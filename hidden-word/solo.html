@@ -85,6 +85,24 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
 .hwt tr.cur td, .hwt tr.top td { font-weight: 700; }
 .hw-stat { background: #f7f8fa; border-top: 1px solid #cfd4da; height: 22px; display: flex; align-items: center; padding: 0 10px; gap: 16px; flex: none; font-size: 11px; color: #444; white-space: nowrap; overflow: hidden; }
 .hw-stat .sp { flex: 1; }
+
+/* ---- 참고 범위 고르는 대화 상자(엑셀·한글 공용) ---- */
+#dlg { position: fixed; inset: 0; background: rgba(0,0,0,.16); display: flex; align-items: center; justify-content: center; z-index: 50; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; font-size: 12px; color: #222; }
+#dlg * { box-sizing: border-box; }
+.dl-box { width: 320px; background: #f0f0f0; border: 1px solid #8a8a8a; box-shadow: 0 8px 26px rgba(0,0,0,.32); }
+.dl-ttl { background: #fff; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 10px; }
+.dl-ttl button { border: 0; background: none; font-size: 15px; width: 30px; height: 28px; cursor: pointer; color: #333; margin: 0; padding: 0; }
+.dl-ttl button:hover { background: #e81123; color: #fff; }
+.dl-body { padding: 12px 14px 4px; }
+.dl-body fieldset { border: 1px solid #c8c8c8; margin: 0; padding: 8px 12px 10px; }
+.dl-body legend { padding: 0 4px; color: #444; }
+.dl-body label { display: flex; align-items: center; gap: 6px; height: 26px; cursor: pointer; }
+.dl-body input[type=radio] { margin: 0; accent-color: var(--dl); }
+#dlN { width: 64px; height: 22px; border: 1px solid #ababab; padding: 0 5px; font: inherit; background: #fff; color: #222; margin: 0; }
+.dl-btns { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px 12px; }
+.dl-btns button { width: 76px; height: 24px; font: inherit; font-size: 12px; background: #e1e1e1; border: 1px solid #adadad; color: #222; cursor: pointer; margin: 0; padding: 0; border-radius: 0; }
+.dl-btns button:hover { background: #e5f1fb; border-color: #0078d7; }
+.dl-btns button.df { border: 2px solid var(--dl); }
 </style>
 </head>
 <body>
@@ -164,16 +182,42 @@ html.xl, html.xl body { height: 100%; margin: 0; padding: 0; background: #fff; }
   <div class="hw-stat"><span>1/1쪽</span><span>1단</span><span id="posH">5줄 1칸</span><span id="msgH">삽입</span><span class="sp"></span><span id="stH"></span><span>변경 내용 [기록 중지]</span><span>100%</span></div>
 </div>
 
-<script src="solo_words.js?v=15"></script>
-<script src="common.js?v=15"></script>
+<!-- 참고 범위 대화 상자 -->
+<div id="dlg" class="hide">
+  <div class="dl-box">
+    <div class="dl-ttl"><span>참고 항목</span><button id="dlX" title="닫기">×</button></div>
+    <div class="dl-body">
+      <fieldset>
+        <legend>참고 범위</legend>
+        <label title="갈래 한 줄"><input type="radio" name="dlM" value="field"> 구분 표시</label>
+        <label title="내 최고 순위보다 조금 위"><input type="radio" name="dlM" value="near" checked> 인접 항목</label>
+        <label title="내 최고 순위의 절반쯤"><input type="radio" name="dlM" value="half"> 중간 항목</label>
+        <label title="순위를 정해서"><input type="radio" name="dlM" value="at"> 순위 지정 <input type="text" id="dlN" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+      </fieldset>
+    </div>
+    <div class="dl-btns"><button class="df" id="dlOk">확인</button><button id="dlNo">취소</button></div>
+  </div>
+</div>
+
+<script src="config.js?v=16"></script>
+<script src="solo_words.js?v=16"></script>
+<script src="common.js?v=16"></script>
 <script>
-const $ = HW.$, esc = HW.esc, KEY = "hw_solo", OPEN = "hw_solo_open", SKIN = "hw_solo_skin";
+const $ = HW.$, esc = HW.esc, KEY = "hw_solo", OPEN = "hw_solo_open", SKIN = "hw_solo_skin", CODE = "hw_solo_code";
 const PW = "7dc39b5f3c197e8e08e781146b83799bf8810e76e33c86d66f9479fe1ab941ae";   // 들어가는 말의 SHA-256
-// G: 진행 상황(이 브라우저에만 저장) — w 정답, gs 낸 단어, done 끝났는지, used 이미 나온 단어, solved 맞힌 개수
+// G: 진행 상황(내 번호 이름으로 서버에 저장, 어느 브라우저에서나 이어짐) — w 정답, gs 낸 단어, done 끝났는지, used 이미 나온 단어, solved 맞힌 개수
+let code = sessionStorage.getItem(CODE) || "", wantNum = false, net = false, fb = null, vecOk = null;
+const fbReady = () => fb || (fb = HW.init().catch(e => { fb = null; throw e; }));
 let viewTop = false;     // 끝난 판에서 정답과 가까운 1000개 보기
 let G = null, sortBy = "sim", numDir = -1, again = false, ready = false, busy = false, xl = false;
 let skin = localStorage.getItem(SKIN) === "h" ? "h" : "x";      // 위장 화면 모양: x 엑셀, h 한글
-const save = () => localStorage.setItem(KEY, JSON.stringify(G));
+function save() {
+  if (!G || !code) return;
+  G.t = Date.now();
+  const j = JSON.stringify(G);
+  localStorage.setItem(KEY + "_" + code, j);
+  if (net) HW.set("solo/" + code, JSON.parse(j)).catch(() => say("", "저장하지 못했습니다. 연결을 확인하세요."));
+}
 const show = (id, on) => $(id).classList.toggle("hide", !on);
 // 알림은 위장 화면에만 씀(보통 화면은 겉모습만 있는 가짜라 단어를 내도 판이 진행되지 않음)
 const say = (n, x) => { $("msgX").textContent = x || "준비"; $("msgH").textContent = x && x !== "준비" ? x : "삽입"; };
@@ -182,6 +226,7 @@ const box = () => $(!xl ? "guessN" : skin === "h" ? "guessH" : "guessX");
 // ---- 화면 바꾸기: 단어 칸에 들어가는 말을 내면 엑셀 모양, Esc를 누르면 보통 화면 ----
 function setXl(on) {
   xl = on;
+  if (!on && typeof dlgOn !== "undefined" && dlgOn) { dlgOn = false; show("dlg", false); }
   if (on) sessionStorage.setItem(OPEN, "1"); else sessionStorage.removeItem(OPEN);
   $("baseCss").disabled = on;
   document.documentElement.classList.toggle("xl", on);
@@ -195,11 +240,12 @@ async function sha(t) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape" && xl) setXl(false); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || !xl) return; if (dlgOn) closeDlg(); else setXl(false); });
 
 // ---- 단어 고르기 ----
 const pool = () => [...new Set(SOLO_WORDS)].filter(w => w.length >= 2);
 async function newWord() {
+  if (!G) return;
   let w = null;
   for (let t = 0; t < 20 && !w; t++) {
     let c = pool().filter(x => !G.used.includes(x));
@@ -326,6 +372,7 @@ function renderH(a, last) {
 }
 // 방금 낸 단어를 맨 위에, 나머지는 그 아래에 정렬해서 보여 줌
 function render() {
+  if (!G) return;
   const last = G.gs.find(x => x.w === G.lastW) || null;
   const a = ordered().filter(x => x !== last);
   renderN(); renderX(a, last); renderH(a, last);
@@ -334,7 +381,16 @@ function render() {
 // ---- 단어 내기 ----
 async function go() {
   const el = box(), raw = el.value.trim(), w = HW.norm(raw).replace(/[!*\/]/g, "");
-  if (raw && raw.length <= 20 && await sha(raw) === PW) { el.value = ""; $("msgN").textContent = ""; say(); return setXl(!xl); }
+  if (raw && raw.length <= 20 && await sha(raw) === PW) {
+    el.value = ""; $("msgN").textContent = ""; say();
+    if (xl) return setXl(false);
+    if (code && G) return setXl(true);
+    wantNum = true; return;                       // 들어가는 말 다음에는 내 번호를 한 번 더 받음
+  }
+  if (!xl && wantNum) {
+    wantNum = false;
+    if (/^\d{4,12}$/.test(raw)) { el.value = ""; $("msgN").textContent = ""; return openGame(raw); }
+  }
   if (!xl) { $("msgN").textContent = !raw ? "" : HW.isWord(w) ? "단어 벡터에 없는 단어입니다." : "한글 단어 하나를 입력해 주세요."; return; }
   if (!ready || !G || busy || !w) return;
   busy = true;
@@ -380,27 +436,51 @@ function fieldOf(a) {
   }
   return kind + " · " + best + " 쪽";
 }
+// 「검토」를 누르면 대화 상자에서 참고 범위를 고름: 구분(갈래 한 줄) / 인접(최고 순위보다 조금 위) / 중간(절반쯤) / 순위 지정
+let dlgOn = false;
 function hint() {
   if (!xl || !ready || !G || G.done) return;
-  const N = HW.near(G.w), ranks = G.gs.map(x => x.r).filter(r => r >= 1 && r <= 1000);
-  const best = ranks.length ? Math.min(...ranks) : 1001;
-  if (best > 1000 && !G.hf) {
+  dlgOn = true;
+  $("dlg").style.setProperty("--dl", skin === "h" ? "#2a6fdb" : "#217346");
+  show("dlg", true);
+  (document.querySelector("input[name=dlM]:checked") || $("dlOk")).focus();
+}
+function closeDlg() { dlgOn = false; show("dlg", false); if (xl && G) box().focus(); }
+function hintOk() {
+  const m = (document.querySelector("input[name=dlM]:checked") || {}).value || "near", n = parseInt($("dlN").value, 10);
+  if (m === "at" && !(n >= 1 && n <= 1000)) { $("dlN").focus(); return; }
+  closeDlg(); doHint(m, n);
+}
+function doHint(mode, n) {
+  if (!xl || !ready || !G || G.done) return;
+  if (mode === "field") {
+    if (G.hf) return say("", "구분은 이미 표시했습니다.");
     G.hf = fieldOf(G.w); G.hn = (G.hn || 0) + 1;
     save(); render(); return say("", "참고를 추가했습니다.");
   }
-  // 정답이 그대로 들어 있거나 정답의 조각인 말은 건너뜀
-  // 참고로 넣는 말은 흔히 쓰는 낱말(정답 후보 목록) 가운데서만 고름
+  const N = HW.near(G.w), ranks = G.gs.map(x => x.r).filter(r => r >= 1 && r <= 1000);
+  const best = ranks.length ? Math.min(...ranks) : 1001;
+  // 정답이 그대로 들어 있거나 정답의 조각인 말은 건너뜀. 참고로 넣는 말은 흔히 쓰는 낱말(정답 후보 목록) 가운데서만 고름
   const mine = new Set(G.gs.map(x => x.w)), st = stem(G.w), common = new Set(SOLO_WORDS);
-  let pick = null;
-  for (let t = best > 1000 ? 500 : Math.floor(best / 2); t >= 1 && !pick; t--) {
-    const c = N.list[t - 1];
-    if (common.has(c[0]) && !mine.has(c[0]) && !c[0].includes(st) && !G.w.includes(stem(c[0]))) pick = { n: G.gs.length + 1, w: c[0], s: c[1], r: t, h: true };
+  const good = t => { const c = N.list[t - 1]; return !!c && common.has(c[0]) && !mine.has(c[0]) && !c[0].includes(st) && !G.w.includes(stem(c[0])); };
+  let t = 0;
+  if (mode === "at") {                                  // 정한 순위에서 가장 가까운 쓸 만한 말
+    for (let d = 0; d < 1000 && !t; d++) { if (n - d >= 1 && good(n - d)) t = n - d; else if (n + d <= 1000 && good(n + d)) t = n + d; }
+  } else {                                              // 내 최고 순위보다 위에서: 인접은 열에 하나쯤 위, 중간은 절반쯤
+    const from = mode === "half" ? (best > 1000 ? 500 : Math.floor(best / 2)) : (best > 1000 ? 950 : Math.min(best - 1, Math.round(best * 0.9)));
+    for (let k = from; k >= 1 && !t; k--) if (good(k)) t = k;
   }
-  if (!pick) return say("", "더 추가할 참고 항목이 없습니다.");
-  G.gs.push(pick); G.lastW = pick.w; again = false; G.hn = (G.hn || 0) + 1;
+  if (!t) return say("", "더 추가할 참고 항목이 없습니다.");
+  const c = N.list[t - 1];
+  G.gs.push({ n: G.gs.length + 1, w: c[0], s: c[1], r: t, h: true }); G.lastW = c[0]; again = false; G.hn = (G.hn || 0) + 1;
   save(); render(); say("", "참고 항목을 추가했습니다.");
   box().focus();
 }
+$("dlOk").onclick = hintOk;
+$("dlNo").onclick = $("dlX").onclick = closeDlg;
+$("dlg").addEventListener("mousedown", e => { if (e.target === $("dlg")) closeDlg(); });
+$("dlg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); hintOk(); } });
+$("dlN").addEventListener("focus", () => { document.querySelector("input[name=dlM][value=at]").checked = true; });
 
 // 포기: 정답을 한 줄로 넣고 끝냄(그 뒤에도 단어는 계속 내 볼 수 있음)
 function giveUp() {
@@ -422,30 +502,50 @@ $("sheet").onclick = () => { if (G) { viewTop = false; render(); } };
 $("sheetTop").onclick = () => { if (!G) return; if (!G.done) return say("", "마감한 뒤에 볼 수 있습니다."); viewTop = true; render(); };
 $("btnTopH").onclick = () => { if (G && G.done) { viewTop = !viewTop; render(); } };
 
-if (sessionStorage.getItem(OPEN)) setXl(true);
-(async function () {
+// 서버에서 받아 온 판(없으면 새 판)을 지금 판으로 삼고 순위를 다시 매김
+async function adopt(R) {
+  G = R && R.w ? R : null;
+  if (G) { G.gs = HW.list(G.gs); G.used = HW.list(G.used); }
+  let ok = false;
+  try { ok = !!G && await HW.load(G.w); } catch (e) {}
+  if (!ok) { G = { used: (G && G.used) || [], solved: (G && G.solved) || 0, gs: [] }; return newWord(); }
+  const N = HW.near(G.w), gs = [];
+  for (const x of G.gs) {
+    try { if (!(await HW.load(x.w))) continue; } catch (e) { continue; }
+    const hit = x.w === G.w, s = hit ? 100 : HW.sim(G.w, x.w), r = hit ? 0 : N.rank.get(x.w) || null;
+    gs.push({ n: gs.length + 1, w: x.w, s, r, q: !hit && !r && s >= N.rest, h: !!x.h });
+  }
+  if (G.done === "giveup" && !gs.some(x => x.r === 0)) gs.push({ n: gs.length + 1, w: G.w, s: 100, r: 0 });
+  G.gs = gs; again = false; viewTop = false;
+  render(); say("", G.done === "win" ? "완료" : G.done ? "마감됨" : "준비"); box().focus();
+}
+// 내 번호로 판 열기: 서버에 있으면 이어서, 처음 쓰는 번호면 새 판
+async function openGame(c) {
+  code = c; sessionStorage.setItem(CODE, c);
+  setXl(true); say("", "통합 문서를 여는 중…");
+  if (!(await vecOk)) return;
+  let R = null;
+  try { await fbReady(); R = await HW.get("solo/" + code); net = true; }
+  catch (e) { net = false; try { R = JSON.parse(localStorage.getItem(KEY + "_" + code)); } catch (e2) {} }
+  await adopt(R);
+  if (!net) say("", "서버에 연결하지 못해 이 브라우저에만 저장합니다.");
+}
+// 다른 기기에서 진행한 내용이 있으면 이 창으로 돌아올 때 받아 옴
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !xl || !code || !net || !G || busy) return;
+  try { const R = await HW.get("solo/" + code); if (R && R.w && (R.t || 0) > (G.t || 0)) await adopt(R); } catch (e) {}
+});
+
+vecOk = (async function () {
   say("", "통합 문서를 여는 중…");
   try { await HW.loadVec(); await HW.loadDict(); }
-  catch (e) { $("loading").innerHTML = "불러오지 못했습니다: " + esc(e.message); return say("", "열지 못했습니다: " + e.message); }
+  catch (e) { $("loading").innerHTML = "불러오지 못했습니다: " + esc(e.message); say("", "열지 못했습니다: " + e.message); return false; }
   show("loading", false);
-  ready = true;
-  try { G = JSON.parse(localStorage.getItem(KEY)); } catch (e) { G = null; }
-  let ok = false;
-  try { ok = !!(G && G.w) && await HW.load(G.w); } catch (e) {}
-  if (!ok) { G = { used: (G && G.used) || [], solved: (G && G.solved) || 0, gs: [] }; await newWord(); }
-  else {
-    // 저장해 둔 판의 순위를 지금 방식으로 다시 매김
-    const N = HW.near(G.w), gs = [];
-    for (const x of G.gs) {
-      try { if (!(await HW.load(x.w))) continue; } catch (e) { continue; }
-      const hit = x.w === G.w, s = hit ? 100 : HW.sim(G.w, x.w), r = hit ? 0 : N.rank.get(x.w) || null;
-      gs.push({ n: gs.length + 1, w: x.w, s, r, q: !hit && !r && s >= N.rest, h: x.h });
-    }
-    if (G.done === "giveup" && !gs.some(x => x.r === 0)) gs.push({ n: gs.length + 1, w: G.w, s: 100, r: 0 });
-    G.gs = gs; save();
-    render(); say("", G.done === "win" ? "완료" : G.done ? "마감됨" : "준비"); box().focus();
-  }
+  ready = true; renderN();
+  return true;
 })();
+if (sessionStorage.getItem(OPEN) && code) openGame(code);
+else { sessionStorage.removeItem(OPEN); $("guessN").focus(); }
 </script>
 </body>
 </html>
